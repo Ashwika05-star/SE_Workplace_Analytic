@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import post_button %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Users</h1>
+  <a class="btn btn-primary" href="{{ url_for('admin.user_create') }}">Create user</a>
+</div>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead class="table-light"><tr>
+    <th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Employee code</th><th>Status</th><th>Last login</th><th class="text-end">Actions</th>
+  </tr></thead>
+  <tbody>
+  {% for user in users %}
+    <tr>
+      <td class="fw-semibold">{{ user.username }}{% if user.id == current_user.id %} <span class="badge bg-info text-dark">you</span>{% endif %}</td>
+      <td>{{ user.full_name }}</td>
+      <td>{{ user.email }}</td>
+      <td>{{ role_labels[user.role] }}</td>
+      <td>{{ user.employee.employee_code if user.employee else '—' }}</td>
+      <td>{% if user.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+      <td class="small">{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else '—' }}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.user_edit', user_id=user.id) }}">Edit</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.user_reset_password', user_id=user.id) }}">Reset password</a>
+        {% if user.id != current_user.id %}
+          {% if user.is_active %}
+            {{ post_button(url_for('admin.user_toggle_active', user_id=user.id), 'Deactivate', confirm_form, 'outline-danger', 'Deactivate ' ~ user.username ~ '? They will be logged out and unable to log in.') }}
+          {% else %}
+            {{ post_button(url_for('admin.user_toggle_active', user_id=user.id), 'Activate', confirm_form, 'outline-success') }}
+          {% endif %}
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+{% endblock %}

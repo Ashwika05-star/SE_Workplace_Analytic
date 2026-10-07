@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import post_button %}
+{% block title %}Repository{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Data repository</h1>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-semibold">Datasets</div>
+  <div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr>
+      <th>Name</th><th>File</th><th>Status</th><th>Active</th><th class="text-end">Raw rows</th><th class="text-end">Clean rows</th><th>Uploaded</th><th class="text-end">Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for ds in stats.datasets %}
+      <tr>
+        <td class="fw-semibold">{{ ds.name }}</td>
+        <td class="small">{{ ds.original_filename }}</td>
+        <td><span class="badge bg-{{ 'secondary' if ds.status == 'archived' else 'primary' }}">{{ ds.status }}</span></td>
+        <td>{{ 'Yes' if ds.is_active else 'No' }}</td>
+        <td class="text-end">{{ ds.raw_row_count if ds.raw_row_count is not none else '—' }}</td>
+        <td class="text-end">{{ ds.clean_row_count if ds.clean_row_count is not none else '—' }}</td>
+        <td class="small text-nowrap">{{ ds.uploaded_at.strftime('%Y-%m-%d %H:%M') }} by {{ ds.uploader.username }}</td>
+        <td class="text-end text-nowrap">
+          {% if ds.status != 'archived' %}
+            {{ post_button(url_for('admin.dataset_archive', dataset_id=ds.id), 'Archive', confirm_form, 'outline-secondary', 'Archive dataset ' ~ ds.name ~ '?') }}
+          {% endif %}
+          {{ post_button(url_for('admin.dataset_delete', dataset_id=ds.id), 'Delete', confirm_form, 'outline-danger', 'Permanently delete dataset ' ~ ds.name ~ ' and all its records?') }}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="text-muted text-center py-4">No datasets have been imported.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card shadow-sm">
+    <div class="card-header fw-semibold">Table row counts</div>
+    <table class="table table-sm mb-0">
+      <thead class="table-light"><tr><th>Table</th><th class="text-end">Rows</th></tr></thead>
+      <tbody>
+      {% for table, count in stats.table_counts.items() %}
+        <tr><td><code>{{ table }}</code></td><td class="text-end">{{ count }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  <div class="col-lg-6"><div class="card shadow-sm">
+    <div class="card-header fw-semibold">Database integrity check</div>
+    <div class="card-body">
+      {% if stats.integrity_ok %}
+        <div class="alert alert-success mb-0"><code>PRAGMA integrity_check</code> returned <strong>ok</strong>.</div>
+      {% else %}
+        <div class="alert alert-danger mb-0"><code>PRAGMA integrity_check</code> reported problems:
+          <ul class="mb-0">{% for line in stats.integrity %}<li>{{ line }}</li>{% endfor %}</ul></div>
+      {% endif %}
+    </div>
+  </div></div>
+</div>
+{% endblock %}

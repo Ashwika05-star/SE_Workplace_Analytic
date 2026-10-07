@@ -2,6 +2,28 @@
 {% block title %}Admin dashboard{% endblock %}
 {% block content %}
 <h1 class="h3 mb-4">Administrator dashboard</h1>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="text-muted small">Users (active / total)</div>
+    <div class="fs-3 fw-semibold">{{ summary.users_active }} / {{ summary.users_total }}</div>
+    <a href="{{ url_for('admin.users') }}" class="small">Manage users</a>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="text-muted small">Departments</div>
+    <div class="fs-3 fw-semibold">{{ summary.departments }}</div>
+    <a href="{{ url_for('admin.departments') }}" class="small">Manage departments</a>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="text-muted small">Datasets in repository</div>
+    <div class="fs-3 fw-semibold">{{ summary.datasets }}</div>
+    <a href="{{ url_for('admin.repository') }}" class="small">Open repository</a>
+  </div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="text-muted small">Last backup</div>
+    <div class="fs-6 fw-semibold mt-2">{{ summary.last_backup.created_at.strftime('%Y-%m-%d %H:%M') if summary.last_backup else 'No backups yet' }}</div>
+    <a href="{{ url_for('admin.backups') }}" class="small">Backup &amp; restore</a>
+  </div></div></div>
+</div>
 <div class="row g-4">
   <div class="col-lg-6">{% include "partials/_account_card.html" %}</div>
 </div>

@@ -6,7 +6,7 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | Phase | Name | Status | Completed | Commit | Tests |
 |---|---|---|---|---|---|
 | 1 | Foundation | Done | 2026-10-08 | `e10ea50` | 52 passed |
-| 2 | Admin module | Not started | — | — | — |
+| 2 | Admin module | Done | 2026-10-08 | `11a4f3d` | 139 passed |
 | 3 | Dataset management | Not started | — | — | — |
 | 4 | Analysis engine | Not started | — | — | — |
 | 5 | HR analysis pages | Not started | — | — | — |
@@ -15,7 +15,56 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 8 | Reports | Not started | — | — | — |
 | 9 | Hardening | Not started | — | — | — |
 
-**Next phase: 2 — Admin module.**
+**Next phase: 3 — Dataset management.**
+
+---
+
+## Phase 2 — Admin module
+
+### What was built
+- **`AdminController`** (`controllers/admin_controller.py`) with the Section 4 methods
+  `manage_users`, `manage_departments`, `configure_system`, `backup_database`,
+  `restore_database`, `repository_stats`, plus helpers for each action. A shared
+  `ActionResult` (`controllers/result.py`) carries success + message back to the routes.
+- **Users:** list, create HR/admin accounts, edit name/email/role, activate/deactivate,
+  reset password. Safeguards: an admin cannot change their own role or deactivate themselves
+  (so there is always at least one working admin); role *employee* is only for accounts linked
+  to an employee record, and linked accounts stay employees.
+- **Departments:** list with employee counts, create, edit, delete (refused while the
+  department has employees; names unique ignoring case).
+- **Settings:** all seven Section 6 settings with validation (alpha 0.001–0.10, correction
+  method BH or Bonferroni, min sample size 10–10000, min group size 2–1000 and not above the
+  min sample size, period `YYYY-Qn`, organization name 1–100 chars); saved all-or-nothing,
+  `updated_by` recorded.
+- **Backup:** SQLite online backup API (`sqlite3.Connection.backup`) to `backups/`, recorded in
+  `backup_records`.
+- **Restore** (from the backup list or an uploaded `.db/.sqlite/.sqlite3` file): validates the
+  SQLite header, `PRAGMA integrity_check` and that every application table exists; takes an
+  automatic safety backup; then copies the backup into the live database with the same API.
+  Backup history is preserved across restores.
+- **Repository:** dataset list (status, active, raw/clean rows), archive, delete (cascades
+  records and removes the raw upload; refused if saved analyses use the dataset), row counts
+  for every table, `PRAGMA integrity_check`.
+- **Admin dashboard:** live counts (users active/total, departments, datasets, last backup).
+- **UI:** admin sidebar links, confirmation prompts on destructive buttons (`static/js/app.js`),
+  friendly 413 page for uploads over 10 MB.
+- **Tests:** 87 new tests in `tests/test_admin.py` (139 total), including the full
+  cross-role 403 matrix for every admin URL and a backup/restore round trip.
+
+### Bugs found and fixed during verification
+- Settings: WTForms `DataRequired` treats `0` as empty, so `alpha = 0` showed "This field is
+  required" instead of the range error. Numeric settings now use `InputRequired`.
+- Restore: restoring an older snapshot removed the list entries for later backups (and the
+  restored one), because a backup's own record is written after its snapshot. The backup
+  history is now carried over across a restore; covered by `test_backup_restore_round_trip`.
+
+### Deviations from the spec
+- **Admins create HR/admin accounts only.** Employee accounts come from registration with an
+  HR-issued code (Section 5), so every employee account is linked to an employee record.
+- **Datasets cannot be deleted while saved analyses reference them**; archive is offered instead.
+- **Deleting a dataset also deletes its raw upload file** in `uploads/`.
+- **Restore accepts a listed backup or an uploaded file**; uploaded files are kept in `backups/`.
+- **Tests write backups/uploads to a temporary folder**, never the real `backups/`.
 
 ---
 

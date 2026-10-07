@@ -35,6 +35,30 @@ control (controller) → entity (model).
 
 Constraint tests: tests/test_models.py (FKs, CHECKs, UNIQUE, single active dataset).
 
+## Phase 2 — Admin module (Section 13)
+
+All routes are `@role_required("admin")`; controller = `AdminController` (controllers/admin_controller.py).
+
+| Use case | Route (boundary) | Template | Controller method (control) | Model (entity) / store | Tests (tests/test_admin.py) |
+|---|---|---|---|---|---|
+| View admin dashboard (live counts) | `GET /admin/dashboard` | admin/dashboard.html | `dashboard_summary` | `User`, `Department`, `EmployeeDataset`, `BackupRecord` | test_dashboard_counts_come_from_database |
+| Manage users — list | `GET /admin/users` | admin/users.html | `manage_users` | `User` (D1) | test_admin_pages_load_for_admin |
+| Manage users — create (HR/admin) | `GET/POST /admin/users/new` | admin/user_form.html | `create_user` | `User` | test_create_hr_user_can_log_in, test_create_user_duplicate_*, test_admin_cannot_create_employee_accounts |
+| Manage users — edit role/name/email | `GET/POST /admin/users/<id>/edit` | admin/user_form.html | `update_user` | `User`, `Employee` | test_edit_user_role_hr_to_admin, test_admin_cannot_change_own_role, test_linked_employee_role_cannot_change, test_unlinked_user_cannot_become_employee |
+| Manage users — activate/deactivate | `POST /admin/users/<id>/toggle-active` | admin/users.html | `set_user_active` | `User.is_active` | test_deactivate_blocks_login_and_reactivate_restores_it, test_admin_cannot_deactivate_self |
+| Manage users — reset password | `GET/POST /admin/users/<id>/reset-password` | admin/user_form.html | `reset_password` | `User.password_hash` | test_reset_password |
+| Manage departments — list | `GET /admin/departments` | admin/departments.html | `manage_departments` | `Department`, `Employee` (D1) | test_admin_pages_load_for_admin |
+| Manage departments — create/edit | `GET/POST /admin/departments/new`, `/<id>/edit` | admin/department_form.html | `create_department`, `update_department` | `Department` | test_create_department, test_duplicate_department_name_rejected_case_insensitive, test_edit_department |
+| Manage departments — delete (blocked if employees) | `POST /admin/departments/<id>/delete` | admin/departments.html | `delete_department` | `Department`, `Employee` | test_delete_empty_department, test_cannot_delete_department_with_employees |
+| Configure system | `GET/POST /admin/settings` | admin/settings.html | `get_settings`, `configure_system` | `SystemSetting` (D1) | test_settings_saved, test_invalid_settings_rejected_and_nothing_saved |
+| Back up database | `GET/POST /admin/backups` | admin/backups.html | `backup_database`, `list_backups` | `BackupRecord`; file in `backups/` | test_backup_creates_valid_sqlite_file_and_record |
+| Restore database (from list) | `POST /admin/backups/<id>/restore` | admin/backups.html | `backup_path_is_safe`, `restore_database` → `validate_backup_file` → `backup_database` (safety) | whole database | test_backup_restore_round_trip, test_restore_refuses_file_outside_backups_folder |
+| Restore database (upload) | `POST /admin/backups/restore-upload` | admin/backups.html | `save_uploaded_backup`, `restore_database` | whole database | test_restore_upload_of_valid_backup, test_restore_rejects_* |
+| View repository | `GET /admin/repository` | admin/repository.html | `repository_stats` (datasets, table row counts, `PRAGMA integrity_check`) | `EmployeeDataset` (D3), all tables | test_repository_shows_counts_and_integrity, test_repository_empty_state |
+| Archive dataset | `POST /admin/repository/datasets/<id>/archive` | admin/repository.html | `archive_dataset` | `EmployeeDataset` | test_archive_dataset |
+| Delete dataset (blocked if analyses use it) | `POST /admin/repository/datasets/<id>/delete` | admin/repository.html | `delete_dataset` | `EmployeeDataset`, `EmployeeRecord` (cascade), `AnalysisResult` | test_delete_dataset_cascades_records_and_removes_raw_file, test_cannot_delete_dataset_used_by_analysis |
+| Access control | all `/admin/*` routes | errors/403.html | `role_required("admin")` | `User.role` | test_admin_pages_forbidden_for_other_roles, test_admin_actions_forbidden_for_other_roles, test_admin_cannot_open_hr_pages |
+
 ### Not yet implemented (later phases)
-Admin module (2), dataset management (3), analysis engine (4), HR analysis pages (5),
+Dataset management (3), analysis engine (4), HR analysis pages (5),
 HR dashboard KPIs + employee management (6), employee survey/feedback (7), reports (8).

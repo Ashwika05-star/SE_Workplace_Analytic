@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import post_button %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Departments</h1>
+  <a class="btn btn-primary" href="{{ url_for('admin.department_create') }}">Create department</a>
+</div>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead class="table-light"><tr><th>Name</th><th>Description</th><th class="text-end">Employees</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td class="fw-semibold">{{ row.department.name }}</td>
+      <td>{{ row.department.description or '—' }}</td>
+      <td class="text-end">{{ row.employee_count }}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.department_edit', department_id=row.department.id) }}">Edit</a>
+        {% if row.employee_count == 0 %}
+          {{ post_button(url_for('admin.department_delete', department_id=row.department.id), 'Delete', confirm_form, 'outline-danger', 'Delete department ' ~ row.department.name ~ '?') }}
+        {% else %}
+          <button class="btn btn-sm btn-outline-danger" disabled title="Departments with employees cannot be deleted">Delete</button>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="text-muted text-center py-4">No departments yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+<p class="small text-muted mt-2">A department that still has employees cannot be deleted.</p>
+{% endblock %}

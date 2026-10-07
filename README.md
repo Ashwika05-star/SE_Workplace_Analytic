@@ -4,7 +4,7 @@ University Software Engineering project (Flask + SQLite). Research objective:
 *to analyze how workplace well-being factors are associated with employee performance and attrition.*
 The full specification is in [CLAUDE.md](CLAUDE.md).
 
-**Current status: Phase 1 — Foundation** (authentication, roles, database schema, dashboards shell).
+**Current status: Phase 2 — Admin module complete** (see [PROGRESS.md](PROGRESS.md)).
 
 ## Setup
 

@@ -1,12 +1,20 @@
 {# Role-specific navigation. Only links to features that are already built appear here. #}
-{% set endpoint = request.endpoint or '' %}
+{% macro nav_link(target, label, prefix=None) %}
+  {% set endpoint = request.endpoint or '' %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if endpoint == target or (prefix and endpoint.startswith(prefix)) }}" href="{{ url_for(target) }}">{{ label }}</a></li>
+{% endmacro %}
 <div class="text-uppercase text-muted small fw-semibold mb-2 px-2">{{ role_labels[current_user.role] }}</div>
 <ul class="nav nav-pills flex-column">
   {% if current_user.role == 'employee' %}
-    <li class="nav-item"><a class="nav-link {{ 'active' if endpoint == 'employee.dashboard' }}" href="{{ url_for('employee.dashboard') }}">Dashboard</a></li>
+    {{ nav_link('employee.dashboard', 'Dashboard') }}
   {% elif current_user.role == 'hr' %}
-    <li class="nav-item"><a class="nav-link {{ 'active' if endpoint == 'hr.dashboard' }}" href="{{ url_for('hr.dashboard') }}">Dashboard</a></li>
+    {{ nav_link('hr.dashboard', 'Dashboard') }}
   {% elif current_user.role == 'admin' %}
-    <li class="nav-item"><a class="nav-link {{ 'active' if endpoint == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+    {{ nav_link('admin.dashboard', 'Dashboard') }}
+    {{ nav_link('admin.users', 'Users', 'admin.user') }}
+    {{ nav_link('admin.departments', 'Departments', 'admin.department') }}
+    {{ nav_link('admin.settings', 'Settings') }}
+    {{ nav_link('admin.backups', 'Backup & restore', 'admin.backup') }}
+    {{ nav_link('admin.repository', 'Repository', 'admin.dataset') }}
   {% endif %}
 </ul>

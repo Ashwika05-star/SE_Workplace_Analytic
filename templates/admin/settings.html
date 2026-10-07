@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import render_field %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">System settings</h1>
+<div class="row"><div class="col-lg-7">
+  <div class="card shadow-sm"><div class="card-body">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <h2 class="h6 text-muted text-uppercase">Statistics</h2>
+      {{ render_field(form.alpha, step="0.001") }}
+      {{ render_field(form.correction_method) }}
+      {{ render_field(form.min_sample_size) }}
+      {{ render_field(form.min_group_size) }}
+      <h2 class="h6 text-muted text-uppercase mt-4">Survey</h2>
+      {{ render_field(form.survey_open) }}
+      {{ render_field(form.current_survey_period) }}
+      <h2 class="h6 text-muted text-uppercase mt-4">Organization</h2>
+      {{ render_field(form.organization_name) }}
+      {{ form.submit(class="btn btn-primary") }}
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

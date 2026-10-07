@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import render_field, post_button %}
+{% block title %}Backup &amp; restore{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Backup &amp; restore</h1>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <h2 class="h5">Create backup</h2>
+    <p class="small text-muted">Copies the live database to the <code>backups/</code> folder using SQLite's online backup API.</p>
+    <form method="post" action="{{ url_for('admin.backups') }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.note) }}
+      {{ form.submit(class="btn btn-primary") }}
+    </form>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm h-100 border-warning"><div class="card-body">
+    <h2 class="h5">Restore from a file</h2>
+    <p class="small text-muted">The file is checked first (SQLite format, integrity, all application tables).
+      A safety backup of the current data is taken automatically before anything is replaced.</p>
+    <form method="post" action="{{ url_for('admin.backup_restore_upload') }}" enctype="multipart/form-data"
+          data-confirm="Replace ALL current data with the uploaded backup? A safety backup will be taken first.">
+      {{ upload_form.hidden_tag() }}
+      {{ render_field(upload_form.backup_file, accept=".db,.sqlite,.sqlite3") }}
+      {{ upload_form.submit(class="btn btn-warning") }}
+    </form>
+  </div></div></div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header fw-semibold">Backups</div>
+  <div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Created</th><th>File</th><th>Note</th><th>By</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for backup in backups %}
+      <tr>
+        <td class="text-nowrap">{{ backup.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td class="small"><code>{{ backup.file_path.split('/')[-1] }}</code></td>
+        <td>{{ backup.note or '—' }}</td>
+        <td>{{ backup.creator.username }}</td>
+        <td class="text-end">
+          {{ post_button(url_for('admin.backup_restore', backup_id=backup.id), 'Restore', confirm_form, 'outline-warning',
+                         'Replace ALL current data with this backup? A safety backup will be taken first.') }}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-muted text-center py-4">No backups yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

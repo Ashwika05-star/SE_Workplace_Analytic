@@ -66,6 +66,10 @@ def _register_error_handlers(app: Flask) -> None:
     def not_found(_error):
         return render_template("errors/404.html"), 404
 
+    @app.errorhandler(413)
+    def too_large(_error):
+        return render_template("errors/413.html"), 413
+
     @app.errorhandler(500)
     def server_error(_error):
         db.session.rollback()

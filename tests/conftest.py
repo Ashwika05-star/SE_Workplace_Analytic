@@ -13,8 +13,11 @@ PASSWORDS = {"admin": "Admin@123", "hr": "Hr@12345", "employee": "Emp@12345", "i
 
 
 @pytest.fixture()
-def app():
+def app(tmp_path):
     app = create_app(TestConfig)
+    # File output goes to a per-test temporary folder, never the real backups/ or uploads/.
+    app.config["BACKUP_DIR"] = tmp_path / "backups"
+    app.config["UPLOAD_DIR"] = tmp_path / "uploads"
     with app.app_context():
         seed_core()
         dept = db.session.scalar(db.select(Department).filter_by(name="Sales"))

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import render_field %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ title }}</h1>
+<div class="row"><div class="col-lg-6">
+  <div class="card shadow-sm"><div class="card-body">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.name) }}
+      {{ render_field(form.description, rows=3) }}
+      {{ form.submit(class="btn btn-primary") }}
+      <a class="btn btn-link" href="{{ url_for('admin.departments') }}">Cancel</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}
