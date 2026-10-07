@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">My dashboard</h1>
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Employee profile</div>
+      <div class="card-body">
+        {% if employee %}
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Employee code</dt><dd class="col-sm-8">{{ employee.employee_code }}</dd>
+          <dt class="col-sm-4">Name</dt><dd class="col-sm-8">{{ employee.full_name }}</dd>
+          <dt class="col-sm-4">Department</dt><dd class="col-sm-8">{{ employee.department.name }}</dd>
+          <dt class="col-sm-4">Job role</dt><dd class="col-sm-8">{{ employee.job_role }}</dd>
+          <dt class="col-sm-4">Job level</dt><dd class="col-sm-8">{{ employee.job_level }}</dd>
+          <dt class="col-sm-4">Date joined</dt><dd class="col-sm-8">{{ employee.date_joined.strftime('%Y-%m-%d') }}</dd>
+          <dt class="col-sm-4">Status</dt><dd class="col-sm-8 mb-0">{{ employee.employment_status|capitalize }}</dd>
+        </dl>
+        {% else %}
+        <p class="text-muted mb-0">No employee record is linked to this account. Please contact HR.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">{% include "partials/_account_card.html" %}</div>
+</div>
+{% endblock %}

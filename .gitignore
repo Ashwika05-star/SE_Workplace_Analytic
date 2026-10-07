@@ -1,0 +1,19 @@
+# Virtual environment and Python caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime data (never committed)
+instance/
+uploads/
+generated_reports/
+backups/
+research_outputs/
+
+# Dataset files (the IBM CSV is downloaded separately)
+sample_data/*.csv
+
+# Tooling / OS
+.claude/
+.DS_Store
