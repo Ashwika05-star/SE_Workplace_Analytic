@@ -45,6 +45,9 @@ employee performance and attrition.*
   any deviations from the spec), commit locally with the message 'Phase N: <short description>',
   and create a git tag 'phase-N'. At the start of every new session, read PROGRESS.md and the
   git log to know which phase is next.
+- Controllers and analysis classes must return plain Python data (dicts/lists), never HTML, so
+  every feature can also be served by a JSON API. Routes only convert controller output to HTML
+  or JSON.
 
 ## 2. TECHNOLOGY STACK
 
@@ -411,6 +414,13 @@ employee cannot access another employee's report; backup/restore round trip.
 8. **Reports** — Section 12 + tests.
 9. **Hardening** — full test pass, edge cases (no dataset, no surveys, empty filters),
    README with demo walkthrough, optional stratified analysis, final `docs/traceability.md`.
+10. **REST API for external frontends** — JSON endpoints under `/api/v1/` for auth
+   (itsdangerous signed token login in addition to session login), employees, surveys,
+   datasets (upload/validate/clean/store), all analyses (with data source and filters),
+   dashboards (KPIs and chart data as plain JSON), and reports (generate + download PDF).
+   Same role rules as HTML routes. CORS only for origins listed in config. Document every
+   endpoint in `docs/api.md` with request/response examples. Tests for auth, role blocking,
+   and at least one endpoint per module. The Bootstrap UI remains the primary UI.
 
 ## 16. DEMO ACCOUNTS (created by `seed.py`; change before any real use)
 
@@ -432,3 +442,10 @@ reviews for demonstrating the survey data source; the README must state this is
 - Flash messages for every success/error. Friendly error pages.
 - Consistent UI: Bootstrap 5, sidebar per role, cards, tables, alerts; every chart titled with
   data source and n.
+- UI must be easy to redesign later: every page extends templates/base.html; reusable UI pieces
+  (KPI card, data table, chart container, alert, form field, page header, empty state, stat
+  badge) are Jinja macros in templates/partials/components.html and used everywhere; all colors,
+  fonts, spacing, radius and shadows are CSS variables in one :root block at the top of
+  static/css/app.css; no inline styles or hard-coded colors in templates or JS; chart
+  colors/fonts come from one theme config in analysis/visualization.py; templates contain no
+  business logic.

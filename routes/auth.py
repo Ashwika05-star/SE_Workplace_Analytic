@@ -26,7 +26,7 @@ def login():
         )
         if result.success:
             flash(result.message, "success")
-            return redirect(url_for(AuthenticationController.dashboard_endpoint(result.user.role)))
+            return redirect(url_for(AuthenticationController.dashboard_endpoint(result.user["role"])))
         flash(result.message, "danger")
     return render_template("auth/login.html", form=form)
 

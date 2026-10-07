@@ -3,8 +3,8 @@
   {% set endpoint = request.endpoint or '' %}
   <li class="nav-item"><a class="nav-link {{ 'active' if endpoint == target or (prefix and endpoint.startswith(prefix)) }}" href="{{ url_for(target) }}">{{ label }}</a></li>
 {% endmacro %}
-<div class="text-uppercase text-muted small fw-semibold mb-2 px-2">{{ role_labels[current_user.role] }}</div>
-<ul class="nav nav-pills flex-column">
+<div class="sidebar-heading mb-2 px-2">{{ role_labels[current_user.role] }}</div>
+<ul class="nav nav-pills flex-column gap-1">
   {% if current_user.role == 'employee' %}
     {{ nav_link('employee.dashboard', 'Dashboard') }}
   {% elif current_user.role == 'hr' %}

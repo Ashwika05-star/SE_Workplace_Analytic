@@ -1,53 +1,44 @@
 {% extends "base.html" %}
-{% from "partials/_field.html" import render_field, post_button %}
+{% from "partials/components.html" import page_header, card, form_field, data_table, post_button %}
 {% block title %}Backup &amp; restore{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Backup &amp; restore</h1>
+{{ page_header("Backup & restore") }}
 <div class="row g-4 mb-4">
-  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
-    <h2 class="h5">Create backup</h2>
-    <p class="small text-muted">Copies the live database to the <code>backups/</code> folder using SQLite's online backup API.</p>
-    <form method="post" action="{{ url_for('admin.backups') }}" novalidate>
-      {{ form.hidden_tag() }}
-      {{ render_field(form.note) }}
-      {{ form.submit(class="btn btn-primary") }}
-    </form>
-  </div></div></div>
-  <div class="col-lg-6"><div class="card shadow-sm h-100 border-warning"><div class="card-body">
-    <h2 class="h5">Restore from a file</h2>
-    <p class="small text-muted">The file is checked first (SQLite format, integrity, all application tables).
-      A safety backup of the current data is taken automatically before anything is replaced.</p>
-    <form method="post" action="{{ url_for('admin.backup_restore_upload') }}" enctype="multipart/form-data"
-          data-confirm="Replace ALL current data with the uploaded backup? A safety backup will be taken first.">
-      {{ upload_form.hidden_tag() }}
-      {{ render_field(upload_form.backup_file, accept=".db,.sqlite,.sqlite3") }}
-      {{ upload_form.submit(class="btn btn-warning") }}
-    </form>
-  </div></div></div>
-</div>
-
-<div class="card shadow-sm">
-  <div class="card-header fw-semibold">Backups</div>
-  <div class="table-responsive">
-  <table class="table table-hover align-middle mb-0">
-    <thead class="table-light"><tr><th>Created</th><th>File</th><th>Note</th><th>By</th><th class="text-end">Actions</th></tr></thead>
-    <tbody>
-    {% for backup in backups %}
-      <tr>
-        <td class="text-nowrap">{{ backup.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-        <td class="small"><code>{{ backup.file_path.split('/')[-1] }}</code></td>
-        <td>{{ backup.note or '—' }}</td>
-        <td>{{ backup.creator.username }}</td>
-        <td class="text-end">
-          {{ post_button(url_for('admin.backup_restore', backup_id=backup.id), 'Restore', confirm_form, 'outline-warning',
-                         'Replace ALL current data with this backup? A safety backup will be taken first.') }}
-        </td>
-      </tr>
-    {% else %}
-      <tr><td colspan="5" class="text-muted text-center py-4">No backups yet.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <div class="col-lg-6">
+    {% call card("Create backup", "h-100") %}
+      <p class="small-text text-muted">Copies the live database to the <code>backups/</code> folder using SQLite's online backup API.</p>
+      <form method="post" action="{{ url_for('admin.backups') }}" novalidate>
+        {{ form.hidden_tag() }}
+        {{ form_field(form.note) }}
+        {{ form.submit(class="btn btn-primary") }}
+      </form>
+    {% endcall %}
+  </div>
+  <div class="col-lg-6">
+    {% call card("Restore from a file", "h-100 border-accent-warning") %}
+      <p class="small-text text-muted">The file is checked first (SQLite format, integrity, all application tables).
+        A safety backup of the current data is taken automatically before anything is replaced.</p>
+      <form method="post" action="{{ url_for('admin.backup_restore_upload') }}" enctype="multipart/form-data"
+            data-confirm="Replace ALL current data with the uploaded backup? A safety backup will be taken first.">
+        {{ upload_form.hidden_tag() }}
+        {{ form_field(upload_form.backup_file, accept=".db,.sqlite,.sqlite3") }}
+        {{ upload_form.submit(class="btn btn-warning") }}
+      </form>
+    {% endcall %}
   </div>
 </div>
+{% call data_table(["Created", "File", "Note", "By", ("Actions", "end")], is_empty=not backups, empty_message="No backups yet.", title="Backups") %}
+  {% for backup in backups %}
+    <tr>
+      <td class="text-nowrap">{{ backup.created_at|dt('%Y-%m-%d %H:%M:%S') }}</td>
+      <td class="small-text"><code>{{ backup.file_name }}</code></td>
+      <td>{{ backup.note or '—' }}</td>
+      <td>{{ backup.creator_username }}</td>
+      <td class="text-end">
+        {{ post_button(url_for('admin.backup_restore', backup_id=backup.id), 'Restore', confirm_form, 'outline-warning',
+                       'Replace ALL current data with this backup? A safety backup will be taken first.') }}
+      </td>
+    </tr>
+  {% endfor %}
+{% endcall %}
 {% endblock %}

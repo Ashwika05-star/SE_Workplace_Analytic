@@ -396,8 +396,8 @@ def test_repository_shows_counts_and_integrity(app, admin_client):
     _make_dataset(app, records=3)
     page = admin_client.get("/admin/repository").data.decode()
     assert "IBM" in page
-    assert "<code>employee_records</code></td><td class=\"text-end\">3</td>" in page
-    assert "returned <strong>ok</strong>" in page
+    assert "<code>employee_records</code></td><td class=\"table-numeric\">3</td>" in page
+    assert "integrity_check returned ok" in page
 
 
 def test_repository_empty_state(admin_client):

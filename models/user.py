@@ -8,7 +8,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app_core.extensions import db, login_manager
 
-from ._helpers import now
+from ._helpers import iso, now
 
 ROLE_EMPLOYEE = "employee"
 ROLE_HR = "hr"
@@ -47,6 +47,21 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
+
+    def to_dict(self) -> dict:
+        """Plain data for controllers/API. Never includes the password hash."""
+        return {
+            "id": self.id,
+            "username": self.username,
+            "email": self.email,
+            "role": self.role,
+            "full_name": self.full_name,
+            "is_active": self.is_active,
+            "created_at": iso(self.created_at),
+            "last_login": iso(self.last_login),
+            "employee_id": self.employee.id if self.employee else None,
+            "employee_code": self.employee.employee_code if self.employee else None,
+        }
 
     def __repr__(self) -> str:
         return f"<User {self.username} ({self.role})>"

@@ -1,0 +1,150 @@
+{#
+  Reusable UI components. Every page builds its UI from these macros, so a redesign
+  only touches this file and the :root theme in static/css/app.css.
+  Colours come from CSS classes defined in app.css — never inline styles here.
+#}
+
+{# Page title row; optional action buttons via {% call page_header(...) %}...{% endcall %}. #}
+{% macro page_header(title, subtitle=None) %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center">
+  <div>
+    <h1 class="h3 mb-1">{{ title }}</h1>
+    {% if subtitle %}<p class="page-header-subtitle">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller is defined %}<div class="d-flex flex-wrap gap-2">{{ caller() }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# Card wrapper; body comes from {% call card(...) %}. #}
+{% macro card(title=None, extra_class="", body=True) %}
+<div class="card {{ extra_class }}">
+  {% if title %}<div class="card-header">{{ title }}</div>{% endif %}
+  {% if body %}<div class="card-body">{{ caller() }}</div>{% else %}{{ caller() }}{% endif %}
+</div>
+{% endmacro %}
+
+{# One headline number. `value` is shown large unless text_value=True (for dates/labels). #}
+{% macro kpi_card(label, value, hint=None, link_url=None, link_text=None, text_value=False) %}
+<div class="card kpi-card h-100">
+  <div class="card-body">
+    <div class="kpi-label">{{ label }}</div>
+    <div class="{{ 'kpi-value-text' if text_value else 'kpi-value' }}">{{ value }}</div>
+    {% if hint %}<div class="kpi-hint">{{ hint }}</div>{% endif %}
+    {% if link_url %}<a href="{{ link_url }}" class="small-text">{{ link_text }}</a>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{# Small coloured label. kind: success | warning | danger | info | neutral | primary #}
+{% macro stat_badge(text, kind="neutral") %}<span class="stat-badge stat-badge--{{ kind }}">{{ text }}</span>{% endmacro %}
+
+{# Message box. kind: success | warning | danger | info #}
+{% macro alert(message, kind="info", dismissible=False) %}
+<div class="alert app-alert app-alert--{{ kind }}{{ ' alert-dismissible fade show' if dismissible }}" role="alert">
+  {{ message }}
+  {% if dismissible %}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>{% endif %}
+</div>
+{% endmacro %}
+
+{# Shown when a list/page has nothing to display yet. #}
+{% macro empty_state(message, action_url=None, action_text=None) %}
+<div class="empty-state">
+  <p class="empty-state-message">{{ message }}</p>
+  {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_text }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{#
+  Table inside a card. headers: list of labels, or (label, "numeric") pairs for right-aligned
+  number columns. Rows come from {% call data_table(...) %}<tr>...</tr>{% endcall %}.
+  When is_empty is true the empty_state is shown instead of rows.
+#}
+{% macro data_table(headers, is_empty=False, empty_message="No records yet.", title=None, compact=False) %}
+<div class="card">
+  {% if title %}<div class="card-header">{{ title }}</div>{% endif %}
+  <div class="table-responsive">
+    <table class="table {{ 'table-sm' if compact else 'table-hover' }} align-middle mb-0">
+      <thead class="table-light"><tr>
+        {% for header in headers %}
+          {% if header is string %}<th>{{ header }}</th>
+          {% else %}<th class="{{ 'table-numeric' if header[1] == 'numeric' else 'text-end' if header[1] == 'end' else '' }}">{{ header[0] }}</th>{% endif %}
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+        {% if is_empty %}
+          <tr><td colspan="{{ headers|length }}">{{ empty_state(empty_message) }}</td></tr>
+        {% else %}
+          {{ caller() }}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endmacro %}
+
+{#
+  Plotly chart placeholder. `figure` is plain JSON built by analysis/visualization.py;
+  static/js/charts.js draws it. Every chart states its data source and n (Section 17).
+#}
+{% macro chart_container(chart_id, title, figure, source_label, n) %}
+<div class="card chart-container h-100">
+  <div class="card-header d-flex justify-content-between flex-wrap gap-2">
+    <span>{{ title }}</span>
+    <span class="chart-meta">Source: {{ source_label }} · n = {{ n }}</span>
+  </div>
+  <div class="card-body">
+    <div id="{{ chart_id }}" class="chart-body" data-chart-source="{{ chart_id }}-data"></div>
+    <script type="application/json" id="{{ chart_id }}-data">{{ figure|tojson }}</script>
+  </div>
+</div>
+{% endmacro %}
+
+{# Label/value pairs, e.g. a profile. pairs: list of (label, value). #}
+{% macro definition_list(pairs) %}
+<dl class="row mb-0">
+  {% for label, value in pairs %}
+    <dt class="col-sm-4">{{ label }}</dt><dd class="col-sm-8{{ ' mb-0' if loop.last }}">{{ value if value is not none and value != '' else '—' }}</dd>
+  {% endfor %}
+</dl>
+{% endmacro %}
+
+{# One WTForms field with Bootstrap styling and validation errors. #}
+{% macro form_field(field) %}
+{% set invalid = " is-invalid" if field.errors else "" %}
+{% if field.type == "BooleanField" %}
+<div class="form-check mb-3">
+  {{ field(class="form-check-input" + invalid, **kwargs) }} {{ field.label(class="form-check-label") }}
+  {% if field.description %}<div class="form-text">{{ field.description }}</div>{% endif %}
+  {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+</div>
+{% elif field.type in ("MultiCheckboxField",) %}
+<fieldset class="mb-3">
+  <legend class="form-label fs-6">{{ field.label.text }}</legend>
+  {% for option in field %}
+    <div class="form-check">{{ option(class="form-check-input") }} {{ option.label(class="form-check-label") }}</div>
+  {% endfor %}
+  {% if field.description %}<div class="form-text">{{ field.description }}</div>{% endif %}
+  {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+</fieldset>
+{% else %}
+<div class="mb-3">
+  {{ field.label(class="form-label") }}
+  {{ field(class=("form-select" if field.type == "SelectField" else "form-control") + invalid, **kwargs) }}
+  {% if field.description %}<div class="form-text">{{ field.description }}</div>{% endif %}
+  {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{# Every field of a form except the CSRF token and submit button, in declaration order. #}
+{% macro form_fields(form) %}
+{% for field in form if field.type not in ("CSRFTokenField", "SubmitField") %}{{ form_field(field) }}{% endfor %}
+{% endmacro %}
+
+{# One-click POST button (CSRF-protected). `confirm` asks the browser for confirmation first. #}
+{% macro post_button(action, label, form, variant="outline-secondary", confirm=None) %}
+<form method="post" action="{{ action }}" class="d-inline"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+  {{ form.hidden_tag() }}
+  <button type="submit" class="btn btn-sm btn-{{ variant }}">{{ label }}</button>
+</form>
+{% endmacro %}

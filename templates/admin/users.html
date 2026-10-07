@@ -1,26 +1,18 @@
 {% extends "base.html" %}
-{% from "partials/_field.html" import post_button %}
+{% from "partials/components.html" import page_header, data_table, stat_badge, post_button %}
 {% block title %}Users{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Users</h1>
-  <a class="btn btn-primary" href="{{ url_for('admin.user_create') }}">Create user</a>
-</div>
-<div class="card shadow-sm"><div class="table-responsive">
-<table class="table table-hover align-middle mb-0">
-  <thead class="table-light"><tr>
-    <th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Employee code</th><th>Status</th><th>Last login</th><th class="text-end">Actions</th>
-  </tr></thead>
-  <tbody>
+{% call page_header("Users") %}<a class="btn btn-primary" href="{{ url_for('admin.user_create') }}">Create user</a>{% endcall %}
+{% call data_table(["Username", "Name", "Email", "Role", "Employee code", "Status", "Last login", ("Actions", "end")], is_empty=not users) %}
   {% for user in users %}
     <tr>
-      <td class="fw-semibold">{{ user.username }}{% if user.id == current_user.id %} <span class="badge bg-info text-dark">you</span>{% endif %}</td>
+      <td class="fw-semibold">{{ user.username }}{% if user.id == current_user.id %} {{ stat_badge("you", "info") }}{% endif %}</td>
       <td>{{ user.full_name }}</td>
       <td>{{ user.email }}</td>
       <td>{{ role_labels[user.role] }}</td>
-      <td>{{ user.employee.employee_code if user.employee else '—' }}</td>
-      <td>{% if user.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
-      <td class="small">{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else '—' }}</td>
+      <td>{{ user.employee_code or '—' }}</td>
+      <td>{{ stat_badge("Active", "success") if user.is_active else stat_badge("Inactive", "neutral") }}</td>
+      <td class="small-text">{{ user.last_login|dt }}</td>
       <td class="text-end text-nowrap">
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.user_edit', user_id=user.id) }}">Edit</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.user_reset_password', user_id=user.id) }}">Reset password</a>
@@ -34,7 +26,5 @@
       </td>
     </tr>
   {% endfor %}
-  </tbody>
-</table>
-</div></div>
+{% endcall %}
 {% endblock %}

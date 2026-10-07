@@ -1,6 +1,7 @@
 """AdminController — Section 13: users, departments, settings, backup/restore, repository.
 
-Every method returns plain data or an ActionResult; routes only display the outcome.
+Methods take ids/values and return plain Python data (dicts/lists) or an ActionResult whose
+`data` is a dict, never ORM objects or HTML, so the HTML routes and the JSON API share them.
 """
 from __future__ import annotations
 
@@ -38,16 +39,19 @@ CREATABLE_ROLES = (ROLE_HR, ROLE_ADMIN)
 CORRECTION_METHODS = ("benjamini_hochberg", "bonferroni")
 SURVEY_PERIOD_PATTERN = re.compile(r"^\d{4}-Q[1-4]$")
 SQLITE_HEADER = b"SQLite format 3\x00"
+NOT_FOUND = "The requested item was not found."
 
 
 class AdminController:
     # ------------------------------------------------------------------ users
     def manage_users(self) -> list:
         """All user accounts, for the user management table."""
-        return db.session.scalars(db.select(User).order_by(User.role, User.username)).all()
+        users = db.session.scalars(db.select(User).order_by(User.role, User.username)).all()
+        return [u.to_dict() for u in users]
 
-    def get_user(self, user_id: int) -> Optional[User]:
-        return db.session.get(User, user_id)
+    def get_user(self, user_id: int) -> Optional[dict]:
+        user = db.session.get(User, user_id)
+        return user.to_dict() if user else None
 
     def create_user(self, username: str, email: str, full_name: str, role: str,
                     password: str) -> ActionResult:
@@ -63,10 +67,10 @@ class AdminController:
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
-        return ActionResult(True, f"User '{username}' created.", user)
+        return ActionResult(True, f"User '{username}' created.", user.to_dict())
 
-    def update_user(self, user: User, full_name: str, email: str, role: str,
-                    acting_admin: User) -> ActionResult:
+    def update_user(self, user_id: int, full_name: str, email: str, role: str,
+                    acting_admin_id: int) -> ActionResult:
         """Edit name, email and role.
 
         Rules (explained in the viva notes):
@@ -75,9 +79,12 @@ class AdminController:
         - Role 'employee' belongs only to accounts linked to an Employee record, and a
           linked account stays an employee — the employee dashboard depends on that link.
         """
+        user = db.session.get(User, user_id)
+        if user is None:
+            return ActionResult(False, NOT_FOUND)
         email = email.strip().lower()
         if role != user.role:
-            if user.id == acting_admin.id:
+            if user.id == acting_admin_id:
                 return ActionResult(False, "You cannot change your own role.")
             if user.employee is not None:
                 return ActionResult(False, "This account is linked to an employee record, so its role must stay Employee.")
@@ -90,21 +97,33 @@ class AdminController:
             return ActionResult(False, "An account with that email already exists.")
         user.full_name, user.email, user.role = full_name.strip(), email, role
         db.session.commit()
-        return ActionResult(True, f"User '{user.username}' updated.", user)
+        return ActionResult(True, f"User '{user.username}' updated.", user.to_dict())
 
-    def set_user_active(self, user: User, active: bool, acting_admin: User) -> ActionResult:
+    def set_user_active(self, user_id: int, active: bool, acting_admin_id: int) -> ActionResult:
         """Activate/deactivate instead of deleting, so history (reviews, uploads) keeps its author."""
-        if user.id == acting_admin.id and not active:
+        user = db.session.get(User, user_id)
+        if user is None:
+            return ActionResult(False, NOT_FOUND)
+        if user.id == acting_admin_id and not active:
             return ActionResult(False, "You cannot deactivate your own account.")
         user.is_active = active
         db.session.commit()
         state = "activated" if active else "deactivated"
-        return ActionResult(True, f"User '{user.username}' {state}.", user)
+        return ActionResult(True, f"User '{user.username}' {state}.", user.to_dict())
 
-    def reset_password(self, user: User, new_password: str) -> ActionResult:
+    def toggle_user_active(self, user_id: int, acting_admin_id: int) -> ActionResult:
+        user = db.session.get(User, user_id)
+        if user is None:
+            return ActionResult(False, NOT_FOUND)
+        return self.set_user_active(user_id, not user.is_active, acting_admin_id)
+
+    def reset_password(self, user_id: int, new_password: str) -> ActionResult:
+        user = db.session.get(User, user_id)
+        if user is None:
+            return ActionResult(False, NOT_FOUND)
         user.set_password(new_password)
         db.session.commit()
-        return ActionResult(True, f"Password for '{user.username}' has been reset.", user)
+        return ActionResult(True, f"Password for '{user.username}' has been reset.", user.to_dict())
 
     # ------------------------------------------------------------ departments
     def manage_departments(self) -> list:
@@ -115,10 +134,11 @@ class AdminController:
             .group_by(Department.id)
             .order_by(Department.name)
         ).all()
-        return [{"department": dept, "employee_count": count} for dept, count in rows]
+        return [dict(dept.to_dict(), employee_count=count) for dept, count in rows]
 
-    def get_department(self, department_id: int) -> Optional[Department]:
-        return db.session.get(Department, department_id)
+    def get_department(self, department_id: int) -> Optional[dict]:
+        dept = db.session.get(Department, department_id)
+        return dept.to_dict() if dept else None
 
     def _name_taken(self, name: str, exclude_id: Optional[int] = None) -> bool:
         query = db.select(Department).filter(func.lower(Department.name) == name.lower())
@@ -126,50 +146,58 @@ class AdminController:
             query = query.filter(Department.id != exclude_id)
         return db.session.scalar(query) is not None
 
-    def create_department(self, name: str, description: str) -> ActionResult:
+    def create_department(self, name: str, description: Optional[str]) -> ActionResult:
         name = name.strip()
         if self._name_taken(name):
             return ActionResult(False, f"A department named '{name}' already exists.")
         dept = Department(name=name, description=(description or "").strip() or None)
         db.session.add(dept)
         db.session.commit()
-        return ActionResult(True, f"Department '{name}' created.", dept)
+        return ActionResult(True, f"Department '{name}' created.", dept.to_dict())
 
-    def update_department(self, dept: Department, name: str, description: str) -> ActionResult:
+    def update_department(self, department_id: int, name: str, description: Optional[str]) -> ActionResult:
+        dept = db.session.get(Department, department_id)
+        if dept is None:
+            return ActionResult(False, NOT_FOUND)
         name = name.strip()
         if self._name_taken(name, exclude_id=dept.id):
             return ActionResult(False, f"A department named '{name}' already exists.")
         dept.name, dept.description = name, (description or "").strip() or None
         db.session.commit()
-        return ActionResult(True, f"Department '{name}' updated.", dept)
+        return ActionResult(True, f"Department '{name}' updated.", dept.to_dict())
 
-    def delete_department(self, dept: Department) -> ActionResult:
+    def delete_department(self, department_id: int) -> ActionResult:
         """Refuse if any employee (current or former) still belongs to the department."""
+        dept = db.session.get(Department, department_id)
+        if dept is None:
+            return ActionResult(False, NOT_FOUND)
         count = db.session.scalar(db.select(func.count(Employee.id)).filter_by(department_id=dept.id))
         if count:
             return ActionResult(False, f"Cannot delete '{dept.name}': it has {count} employee(s). "
                                        "Move them to another department first.")
+        name = dept.name
         db.session.delete(dept)
         db.session.commit()
-        return ActionResult(True, f"Department '{dept.name}' deleted.")
+        return ActionResult(True, f"Department '{name}' deleted.")
 
     # --------------------------------------------------------------- settings
     def get_settings(self) -> dict:
         SystemSetting.ensure_defaults()
         return {s.key: s.value for s in db.session.scalars(db.select(SystemSetting))}
 
-    def configure_system(self, values: dict, acting_admin: User) -> ActionResult:
+    def configure_system(self, values: dict, acting_admin_id: int) -> ActionResult:
         """Validate every setting, then save all of them together (all-or-nothing).
 
         The statistics engine reads these values, so invalid ones (e.g. alpha = 2) are
         rejected here rather than causing wrong results later.
         """
         errors = []
+        alpha = min_sample = min_group = None
         try:
             alpha = float(values["alpha"])
             if not 0.001 <= alpha <= 0.10:
                 errors.append("Significance level (alpha) must be between 0.001 and 0.10.")
-        except (TypeError, ValueError):
+        except (KeyError, TypeError, ValueError):
             errors.append("Significance level (alpha) must be a number.")
         if values.get("correction_method") not in CORRECTION_METHODS:
             errors.append("Correction method must be Benjamini–Hochberg or Bonferroni.")
@@ -182,7 +210,7 @@ class AdminController:
                 errors.append("Minimum group size must be between 2 and 1000.")
             if min_group > min_sample:
                 errors.append("Minimum group size cannot be larger than the minimum sample size.")
-        except (TypeError, ValueError):
+        except (KeyError, TypeError, ValueError):
             errors.append("Minimum sample size and minimum group size must be whole numbers.")
         period = str(values.get("current_survey_period", "")).strip().upper()
         if not SURVEY_PERIOD_PATTERN.match(period):
@@ -191,7 +219,7 @@ class AdminController:
         if not 1 <= len(org) <= 100:
             errors.append("Organization name must be 1–100 characters.")
         if errors:
-            return ActionResult(False, " ".join(errors), errors)
+            return ActionResult(False, " ".join(errors), {"errors": errors})
 
         cleaned = {
             "alpha": f"{alpha:g}",
@@ -206,7 +234,7 @@ class AdminController:
             setting = db.session.get(SystemSetting, key) or SystemSetting(key=key)
             if setting.value != value:
                 setting.value = value
-                setting.updated_by = acting_admin.id
+                setting.updated_by = acting_admin_id
             db.session.add(setting)
         db.session.commit()
         return ActionResult(True, "Settings saved.", cleaned)
@@ -219,9 +247,10 @@ class AdminController:
         return path
 
     def list_backups(self) -> list:
-        return db.session.scalars(db.select(BackupRecord).order_by(BackupRecord.created_at.desc())).all()
+        records = db.session.scalars(db.select(BackupRecord).order_by(BackupRecord.created_at.desc())).all()
+        return [r.to_dict() for r in records]
 
-    def backup_database(self, acting_admin: User, note: str = "") -> ActionResult:
+    def _snapshot(self, acting_admin_id: int, note: Optional[str]) -> BackupRecord:
         """Copy the live database with SQLite's online backup API.
 
         Why the backup API and not a plain file copy: it copies a consistent snapshot
@@ -238,11 +267,15 @@ class AdminController:
         finally:
             target.close()
             raw.close()
-        record = BackupRecord(file_path=str(target_path), created_by=acting_admin.id,
+        record = BackupRecord(file_path=str(target_path), created_by=acting_admin_id,
                               note=(note or "").strip() or None)
         db.session.add(record)
         db.session.commit()
-        return ActionResult(True, f"Backup created: {filename}", record)
+        return record
+
+    def backup_database(self, acting_admin_id: int, note: Optional[str] = "") -> ActionResult:
+        record = self._snapshot(acting_admin_id, note)
+        return ActionResult(True, f"Backup created: {Path(record.file_path).name}", record.to_dict())
 
     def validate_backup_file(self, path: Path) -> ActionResult:
         """Check a file really is a complete backup of THIS application's database
@@ -270,18 +303,22 @@ class AdminController:
                                        + ", ".join(missing))
         return ActionResult(True, "Backup file is valid.")
 
-    def get_backup(self, backup_id: int) -> Optional[BackupRecord]:
-        return db.session.get(BackupRecord, backup_id)
-
-    def backup_path_is_safe(self, record: BackupRecord) -> bool:
-        """Only restore files that live inside the backups folder."""
+    def backup_file_path(self, backup_id: int) -> Optional[Path]:
+        """Path of a listed backup, only if it lies inside the backups folder (else None)."""
+        record = db.session.get(BackupRecord, backup_id)
+        if record is None:
+            return None
+        path = Path(record.file_path)
         try:
-            Path(record.file_path).resolve().relative_to(self.backup_dir.resolve())
-            return True
+            path.resolve().relative_to(self.backup_dir.resolve())
         except ValueError:
-            return False
+            return None
+        return path
 
-    def restore_database(self, source_path: Path, acting_admin: User) -> ActionResult:
+    def backup_exists(self, backup_id: int) -> bool:
+        return db.session.get(BackupRecord, backup_id) is not None
+
+    def restore_database(self, source_path: Path, acting_admin_id: int) -> ActionResult:
         """Replace the live database with a validated backup.
 
         Steps: 1) validate the file, 2) take an automatic safety backup of the current
@@ -292,13 +329,13 @@ class AdminController:
         check = self.validate_backup_file(source_path)
         if not check.success:
             return check
-        safety = self.backup_database(acting_admin, note="Automatic safety backup before restore")
-        safety_path = safety.data.file_path
+        safety = self._snapshot(acting_admin_id, "Automatic safety backup before restore")
+        safety_path = safety.file_path
         # Remember the backup history (including the safety backup) as plain values,
         # because the restored file is older and does not know about later backups.
         history = [
             {"file_path": r.file_path, "created_by": r.created_by, "created_at": r.created_at, "note": r.note}
-            for r in self.list_backups()
+            for r in db.session.scalars(db.select(BackupRecord).order_by(BackupRecord.created_at.desc()))
         ]
 
         db.session.remove()  # release the session's connection before overwriting the data
@@ -340,7 +377,7 @@ class AdminController:
         }
         integrity = db.session.execute(text("PRAGMA integrity_check")).scalars().all()
         return {
-            "datasets": datasets,
+            "datasets": [d.to_dict() for d in datasets],
             "table_counts": table_counts,
             "integrity": integrity,
             "integrity_ok": integrity == ["ok"],
@@ -354,26 +391,29 @@ class AdminController:
             "users_active": db.session.scalar(db.select(func.count(User.id)).filter(User.is_active.is_(True))),
             "departments": db.session.scalar(db.select(func.count(Department.id))),
             "datasets": db.session.scalar(db.select(func.count(EmployeeDataset.id))),
-            "last_backup": last_backup,
+            "last_backup": last_backup.to_dict() if last_backup else None,
         }
 
-    def get_dataset(self, dataset_id: int) -> Optional[EmployeeDataset]:
-        return db.session.get(EmployeeDataset, dataset_id)
-
-    def archive_dataset(self, dataset: EmployeeDataset) -> ActionResult:
+    def archive_dataset(self, dataset_id: int) -> ActionResult:
         """Archiving hides a dataset from use but keeps it (and its analyses) for the record."""
+        dataset = db.session.get(EmployeeDataset, dataset_id)
+        if dataset is None:
+            return ActionResult(False, NOT_FOUND)
         if dataset.status == "archived":
             return ActionResult(False, f"Dataset '{dataset.name}' is already archived.")
         dataset.status, dataset.is_active = "archived", False
         db.session.commit()
-        return ActionResult(True, f"Dataset '{dataset.name}' archived.")
+        return ActionResult(True, f"Dataset '{dataset.name}' archived.", dataset.to_dict())
 
-    def delete_dataset(self, dataset: EmployeeDataset) -> ActionResult:
+    def delete_dataset(self, dataset_id: int) -> ActionResult:
         """Delete a dataset, its records (ON DELETE CASCADE) and its raw upload.
 
         Refused when saved analyses use it: deleting would break those results and
         their reports, so the admin should archive it instead.
         """
+        dataset = db.session.get(EmployeeDataset, dataset_id)
+        if dataset is None:
+            return ActionResult(False, NOT_FOUND)
         used = db.session.scalar(db.select(func.count(AnalysisResult.id)).filter_by(dataset_id=dataset.id))
         if used:
             return ActionResult(False, f"Cannot delete '{dataset.name}': {used} saved analysis result(s) "

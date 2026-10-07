@@ -1,6 +1,8 @@
 """Application factory."""
 from __future__ import annotations
 
+from datetime import datetime
+
 from flask import Flask, render_template
 
 from config import Config
@@ -42,6 +44,8 @@ def create_app(config_class: type = Config) -> Flask:
     register_blueprints(app)
     _register_error_handlers(app)
 
+    _register_template_filters(app)
+
     @app.context_processor
     def inject_globals() -> dict:
         """Values every template needs (navbar title, readable role names)."""
@@ -55,6 +59,33 @@ def create_app(config_class: type = Config) -> Flask:
         db.create_all()
 
     return app
+
+
+def _register_template_filters(app: Flask) -> None:
+    """Display-only formatting. Controllers hand templates ISO strings and raw numbers."""
+
+    @app.template_filter("dt")
+    def format_datetime(value, fmt: str = "%Y-%m-%d %H:%M") -> str:
+        if not value:
+            return "—"
+        if isinstance(value, str):
+            value = datetime.fromisoformat(value)
+        return value.strftime(fmt)
+
+    @app.template_filter("num")
+    def format_number(value, digits: int = 2) -> str:
+        if value is None:
+            return "—"
+        if isinstance(value, float):
+            return f"{value:.{digits}f}"
+        return str(value)
+
+    @app.template_filter("pval")
+    def format_p_value(value) -> str:
+        """p-values: 3 decimals, and '< 0.001' instead of 0.000 (never claim p is zero)."""
+        if value is None:
+            return "—"
+        return "< 0.001" if value < 0.001 else f"{value:.3f}"
 
 
 def _register_error_handlers(app: Flask) -> None:

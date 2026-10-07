@@ -1,7 +1,7 @@
 """AnalysisResult entity (D4): every saved analysis run, with the data source it used."""
 from app_core.extensions import db
 
-from ._helpers import now
+from ._helpers import iso, now
 
 
 class AnalysisResult(db.Model):
@@ -30,3 +30,21 @@ class AnalysisResult(db.Model):
 
     dataset = db.relationship("EmployeeDataset")
     creator = db.relationship("User")
+
+    def to_dict(self, include_results: bool = True) -> dict:
+        data = {
+            "id": self.id,
+            "analysis_type": self.analysis_type,
+            "data_source": self.data_source,
+            "dataset_id": self.dataset_id,
+            "dataset_name": self.dataset.name if self.dataset else None,
+            "parameters": self.parameters,
+            "sample_size": self.sample_size,
+            "created_by": self.created_by,
+            "creator_name": self.creator.full_name if self.creator else None,
+            "created_at": iso(self.created_at),
+        }
+        if include_results:
+            data["results"] = self.results
+            data["insights"] = self.insights
+        return data

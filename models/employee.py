@@ -5,7 +5,7 @@ from sqlalchemy import func
 
 from app_core.extensions import db
 
-from ._helpers import now
+from ._helpers import iso, now
 
 
 class Employee(db.Model):
@@ -48,6 +48,24 @@ class Employee(db.Model):
         codes = db.session.scalars(db.select(Employee.employee_code)).all()
         numbers = [int(c.split("-")[1]) for c in codes if c.startswith("EMP-") and c[4:].isdigit()]
         return f"EMP-{(max(numbers) if numbers else 0) + 1:04d}"
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "employee_code": self.employee_code,
+            "user_id": self.user_id,
+            "has_account": self.user_id is not None,
+            "full_name": self.full_name,
+            "department_id": self.department_id,
+            "department_name": self.department.name if self.department else None,
+            "job_role": self.job_role,
+            "job_level": self.job_level,
+            "date_joined": iso(self.date_joined),
+            "employment_status": self.employment_status,
+            "exit_date": iso(self.exit_date),
+            "created_at": iso(self.created_at),
+            "updated_at": iso(self.updated_at),
+        }
 
     def __repr__(self) -> str:
         return f"<Employee {self.employee_code} {self.full_name}>"

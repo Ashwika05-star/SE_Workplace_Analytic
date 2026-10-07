@@ -1,7 +1,7 @@
 """PerformanceReview entity (D2)."""
 from app_core.extensions import db
 
-from ._helpers import now
+from ._helpers import iso, now
 
 
 class PerformanceReview(db.Model):
@@ -21,3 +21,15 @@ class PerformanceReview(db.Model):
 
     employee = db.relationship("Employee", back_populates="performance_reviews")
     reviewer = db.relationship("User")
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "employee_id": self.employee_id,
+            "review_period": self.review_period,
+            "rating": self.rating,
+            "comments": self.comments,
+            "reviewed_by": self.reviewed_by,
+            "reviewer_name": self.reviewer.full_name if self.reviewer else None,
+            "created_at": iso(self.created_at),
+        }

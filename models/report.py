@@ -1,7 +1,7 @@
 """Report entity (D5): a record of every generated PDF."""
 from app_core.extensions import db
 
-from ._helpers import now
+from ._helpers import iso, now
 
 
 class Report(db.Model):
@@ -23,3 +23,15 @@ class Report(db.Model):
     analysis_result = db.relationship("AnalysisResult")
     employee = db.relationship("Employee")
     generator = db.relationship("User")
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "report_type": self.report_type,
+            "analysis_result_id": self.analysis_result_id,
+            "employee_id": self.employee_id,
+            "file_name": self.file_path.replace("\\", "/").split("/")[-1],
+            "generated_by": self.generated_by,
+            "generator_name": self.generator.full_name if self.generator else None,
+            "created_at": iso(self.created_at),
+        }

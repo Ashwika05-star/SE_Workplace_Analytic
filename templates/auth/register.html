@@ -1,25 +1,23 @@
 {% extends "base.html" %}
-{% from "partials/_field.html" import render_field %}
+{% from "partials/components.html" import card, form_field %}
 {% block title %}Register{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-sm-10 col-md-6 col-lg-5">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h4 mb-1">Employee registration</h1>
-        <p class="text-muted small mb-4">Accounts are linked to your employee record using the one-time code issued by HR.</p>
-        <form method="post" novalidate>
-          {{ form.hidden_tag() }}
-          {{ render_field(form.employee_code, autofocus=true) }}
-          {{ render_field(form.username, autocomplete="username") }}
-          {{ render_field(form.email, autocomplete="email") }}
-          {{ render_field(form.password, autocomplete="new-password") }}
-          {{ render_field(form.confirm_password, autocomplete="new-password") }}
-          {{ form.submit(class="btn btn-primary w-100") }}
-        </form>
-        <p class="small text-muted mt-3 mb-0">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>
-      </div>
-    </div>
+    {% call card() %}
+      <h1 class="h4 mb-1">Employee registration</h1>
+      <p class="text-muted small-text mb-4">Accounts are linked to your employee record using the one-time code issued by HR.</p>
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ form_field(form.employee_code, autofocus=true) }}
+        {{ form_field(form.username, autocomplete="username") }}
+        {{ form_field(form.email, autocomplete="email") }}
+        {{ form_field(form.password, autocomplete="new-password") }}
+        {{ form_field(form.confirm_password, autocomplete="new-password") }}
+        {{ form.submit(class="btn btn-primary w-100") }}
+      </form>
+      <p class="small-text text-muted mt-3 mb-0">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>
+    {% endcall %}
   </div>
 </div>
 {% endblock %}

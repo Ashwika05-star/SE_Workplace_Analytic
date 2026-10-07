@@ -14,8 +14,31 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 7 | Employee module | Not started | — | — | — |
 | 8 | Reports | Not started | — | — | — |
 | 9 | Hardening | Not started | — | — | — |
+| 10 | REST API for external frontends | Not started | — | — | — |
 
 **Next phase: 3 — Dataset management.**
+
+---
+
+## Spec update (2026-10-08) — API-ready and redesign-ready rules, Phase 10 added
+
+- CLAUDE.md Section 1: controllers and analysis classes return plain Python data (dicts/lists).
+- CLAUDE.md Section 17: redesign-ready UI rules (components.html macros, one `:root` theme block,
+  no inline styles/hard-coded colours, chart theme in `analysis/visualization.py`).
+- CLAUDE.md Section 15: Phase 10 — REST API for external frontends.
+- **Refactor of Phases 1–2 to comply:**
+  - Every model has `to_dict()` (datetimes as ISO strings); `ActionResult.to_dict()`.
+  - `AdminController` now takes ids and returns dicts; `AuthResult.user` and
+    `DashboardController.employee_dashboard()` return dicts.
+  - `templates/partials/components.html`: page_header, card, kpi_card, stat_badge, alert,
+    empty_state, data_table, chart_container, definition_list, form_field(s), post_button.
+    All existing pages rebuilt from these macros; `_field.html` removed.
+  - `static/css/app.css`: one `:root` block holds every colour/font/spacing/radius/shadow;
+    Bootstrap's variables and button colours are re-pointed at it.
+  - Jinja filters `dt`, `num`, `pval` for display formatting.
+  - `tests/test_conventions.py` (6 tests) enforces: no inline styles, no colours outside `:root`,
+    every page extends base.html, controllers produce no HTML, `analysis/` has no Flask/DB imports.
+- Tests: 145 passed.
 
 ---
 

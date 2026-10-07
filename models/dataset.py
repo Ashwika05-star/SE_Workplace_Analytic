@@ -3,7 +3,7 @@ from sqlalchemy import text
 
 from app_core.extensions import db
 
-from ._helpers import now
+from ._helpers import iso, now
 
 # 1–4 scale columns get a CHECK constraint so invalid values can never be stored.
 ONE_TO_FOUR_COLUMNS = (
@@ -53,6 +53,24 @@ class EmployeeDataset(db.Model):
         passive_deletes=True,
     )
     uploader = db.relationship("User")
+
+    def to_dict(self, include_reports: bool = False) -> dict:
+        data = {
+            "id": self.id,
+            "name": self.name,
+            "original_filename": self.original_filename,
+            "uploaded_by": self.uploaded_by,
+            "uploader_username": self.uploader.username if self.uploader else None,
+            "uploaded_at": iso(self.uploaded_at),
+            "status": self.status,
+            "is_active": self.is_active,
+            "raw_row_count": self.raw_row_count,
+            "clean_row_count": self.clean_row_count,
+        }
+        if include_reports:
+            data["validation_report"] = self.validation_report
+            data["cleaning_log"] = self.cleaning_log
+        return data
 
 
 class EmployeeRecord(db.Model):

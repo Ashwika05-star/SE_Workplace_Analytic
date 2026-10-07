@@ -9,12 +9,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
-<nav class="navbar navbar-dark bg-dark px-3">
+<nav class="navbar app-navbar px-3">
   <a class="navbar-brand fw-semibold" href="{{ url_for('auth.index') }}">{{ organization_name }} · Workplace Analytics</a>
   {% if current_user.is_authenticated %}
-  <div class="d-flex align-items-center gap-3 text-light">
-    <span class="small">{{ current_user.full_name }}
-      <span class="badge bg-secondary ms-1">{{ role_labels[current_user.role] }}</span></span>
+  <div class="d-flex align-items-center gap-3">
+    <span class="app-navbar-user small-text">{{ current_user.full_name }}
+      <span class="stat-badge stat-badge--neutral ms-1">{{ role_labels[current_user.role] }}</span></span>
     <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
@@ -40,5 +40,6 @@
 </div>
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

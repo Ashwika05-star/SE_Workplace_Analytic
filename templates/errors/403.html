@@ -1,10 +1,10 @@
 {% extends "base.html" %}
+{% from "partials/components.html" import empty_state %}
 {% block title %}Access denied{% endblock %}
 {% block content %}
 <div class="text-center py-5">
-  <div class="display-4 fw-bold text-muted">403</div>
+  <div class="error-code">403</div>
   <h1 class="h3">Access denied</h1>
-  <p class="text-muted">You do not have permission to view this page. It belongs to a different role.</p>
-  <a class="btn btn-primary" href="{{ url_for('auth.index') }}">Go to my dashboard</a>
+  {{ empty_state("You do not have permission to view this page. It belongs to a different role.", url_for('auth.index'), "Go to my dashboard") }}
 </div>
 {% endblock %}

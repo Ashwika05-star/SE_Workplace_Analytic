@@ -28,11 +28,14 @@ INVALID_CREDENTIALS = "Invalid username or password."
 
 @dataclass
 class AuthResult:
-    """Outcome returned to the route, which only has to flash `message` and redirect."""
+    """Outcome returned to the route, which only has to flash `message` and redirect.
+
+    `user` is the user's plain-dict form (`User.to_dict()`), never the ORM object.
+    """
 
     success: bool
     message: str
-    user: Optional[User] = None
+    user: Optional[dict] = None
 
 
 class AuthenticationController:
@@ -45,7 +48,7 @@ class AuthenticationController:
             return AuthResult(False, "This account has been deactivated. Please contact the administrator.")
         self.get_user_role(user)
         self.create_session(user, remember)
-        return AuthResult(True, f"Welcome, {user.full_name}.", user)
+        return AuthResult(True, f"Welcome, {user.full_name}.", user.to_dict())
 
     def validate_credentials(self, username: str, password: str) -> Optional[User]:
         """Return the user if the username exists and the password matches its hash."""
@@ -106,4 +109,4 @@ class AuthenticationController:
             # constraints are the final guard.
             db.session.rollback()
             return AuthResult(False, "Registration could not be completed. Please try again.")
-        return AuthResult(True, "Registration successful. You can now log in.", user)
+        return AuthResult(True, "Registration successful. You can now log in.", user.to_dict())

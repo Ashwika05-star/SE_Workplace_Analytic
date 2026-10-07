@@ -1,24 +1,24 @@
 {% extends "base.html" %}
-{% from "partials/_field.html" import render_field %}
+{% from "partials/components.html" import page_header, card, form_field %}
 {% block title %}Settings{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">System settings</h1>
+{{ page_header("System settings") }}
 <div class="row"><div class="col-lg-7">
-  <div class="card shadow-sm"><div class="card-body">
+  {% call card() %}
     <form method="post" novalidate>
       {{ form.hidden_tag() }}
-      <h2 class="h6 text-muted text-uppercase">Statistics</h2>
-      {{ render_field(form.alpha, step="0.001") }}
-      {{ render_field(form.correction_method) }}
-      {{ render_field(form.min_sample_size) }}
-      {{ render_field(form.min_group_size) }}
-      <h2 class="h6 text-muted text-uppercase mt-4">Survey</h2>
-      {{ render_field(form.survey_open) }}
-      {{ render_field(form.current_survey_period) }}
-      <h2 class="h6 text-muted text-uppercase mt-4">Organization</h2>
-      {{ render_field(form.organization_name) }}
+      <h2 class="h6 sidebar-heading">Statistics</h2>
+      {{ form_field(form.alpha, step="0.001") }}
+      {{ form_field(form.correction_method) }}
+      {{ form_field(form.min_sample_size) }}
+      {{ form_field(form.min_group_size) }}
+      <h2 class="h6 sidebar-heading mt-4">Survey</h2>
+      {{ form_field(form.survey_open) }}
+      {{ form_field(form.current_survey_period) }}
+      <h2 class="h6 sidebar-heading mt-4">Organization</h2>
+      {{ form_field(form.organization_name) }}
       {{ form.submit(class="btn btn-primary") }}
     </form>
-  </div></div>
+  {% endcall %}
 </div></div>
 {% endblock %}

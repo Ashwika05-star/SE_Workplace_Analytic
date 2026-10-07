@@ -1,24 +1,20 @@
 {% extends "base.html" %}
-{% from "partials/_field.html" import render_field %}
+{% from "partials/components.html" import card, form_field %}
 {% block title %}Log in{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-sm-8 col-md-5 col-lg-4">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h4 mb-4">Log in</h1>
-        <form method="post" novalidate>
-          {{ form.hidden_tag() }}
-          {{ render_field(form.username, autofocus=true, autocomplete="username") }}
-          {{ render_field(form.password, autocomplete="current-password") }}
-          <div class="form-check mb-3">
-            {{ form.remember(class="form-check-input") }} {{ form.remember.label(class="form-check-label") }}
-          </div>
-          {{ form.submit(class="btn btn-primary w-100") }}
-        </form>
-        <p class="small text-muted mt-3 mb-0">New employee? <a href="{{ url_for('auth.register') }}">Register with your employee code</a>.</p>
-      </div>
-    </div>
+    {% call card() %}
+      <h1 class="h4 mb-4">Log in</h1>
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ form_field(form.username, autofocus=true, autocomplete="username") }}
+        {{ form_field(form.password, autocomplete="current-password") }}
+        {{ form_field(form.remember) }}
+        {{ form.submit(class="btn btn-primary w-100") }}
+      </form>
+      <p class="small-text text-muted mt-3 mb-0">New employee? <a href="{{ url_for('auth.register') }}">Register with your employee code</a>.</p>
+    {% endcall %}
   </div>
 </div>
 {% endblock %}

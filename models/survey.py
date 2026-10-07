@@ -1,7 +1,7 @@
 """Live survey data (D2): well-being surveys and free-text feedback."""
 from app_core.extensions import db
 
-from ._helpers import now
+from ._helpers import iso, now
 
 # The five 1–4 well-being items (same names as the IBM columns, in snake_case).
 WELLBEING_ITEMS = (
@@ -36,6 +36,23 @@ class WellBeingSurvey(db.Model):
 
     employee = db.relationship("Employee", back_populates="surveys")
 
+    @property
+    def wellbeing_index(self) -> float:
+        """WBI = mean of the five 1–4 items (Section 9.2). All five are NOT NULL, so always defined."""
+        return round(sum(getattr(self, item) for item in WELLBEING_ITEMS) / len(WELLBEING_ITEMS), 2)
+
+    def to_dict(self) -> dict:
+        data = {item: getattr(self, item) for item in WELLBEING_ITEMS}
+        data.update({
+            "id": self.id,
+            "employee_id": self.employee_id,
+            "survey_period": self.survey_period,
+            "overtime": self.overtime,
+            "wellbeing_index": self.wellbeing_index,
+            "submitted_at": iso(self.submitted_at),
+        })
+        return data
+
 
 class EmployeeFeedback(db.Model):
     """Free-text feedback to HR. Deliberately not used in any statistics."""
@@ -53,3 +70,15 @@ class EmployeeFeedback(db.Model):
     status = db.Column(db.String(10), nullable=False, default="new")
 
     employee = db.relationship("Employee", back_populates="feedback")
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "employee_id": self.employee_id,
+            "employee_name": self.employee.full_name if self.employee else None,
+            "employee_code": self.employee.employee_code if self.employee else None,
+            "category": self.category,
+            "message": self.message,
+            "status": self.status,
+            "submitted_at": iso(self.submitted_at),
+        }

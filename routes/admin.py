@@ -62,22 +62,23 @@ def user_create():
 def user_edit(user_id: int):
     controller = AdminController()
     user = _or_404(controller.get_user(user_id))
-    form = UserEditForm(obj=user)
+    form = UserEditForm(data=user)
     if form.validate_on_submit():
-        result = controller.update_user(user, form.full_name.data, form.email.data, form.role.data, current_user)
+        result = controller.update_user(user_id, form.full_name.data, form.email.data, form.role.data,
+                                        current_user.id)
         _flash(result)
         if result.success:
             return redirect(url_for("admin.users"))
-    return render_template("admin/user_form.html", form=form, title=f"Edit user: {user.username}", user=user)
+    return render_template("admin/user_form.html", form=form, title=f"Edit user: {user['username']}", user=user)
 
 
 @admin_bp.route("/users/<int:user_id>/toggle-active", methods=["POST"])
 @role_required(ROLE_ADMIN)
 def user_toggle_active(user_id: int):
     controller = AdminController()
-    user = _or_404(controller.get_user(user_id))
+    _or_404(controller.get_user(user_id))
     if ConfirmForm().validate_on_submit():
-        _flash(controller.set_user_active(user, not user.is_active, current_user))
+        _flash(controller.toggle_user_active(user_id, current_user.id))
     return redirect(url_for("admin.users"))
 
 
@@ -88,16 +89,16 @@ def user_reset_password(user_id: int):
     user = _or_404(controller.get_user(user_id))
     form = ResetPasswordForm()
     if form.validate_on_submit():
-        _flash(controller.reset_password(user, form.password.data))
+        _flash(controller.reset_password(user_id, form.password.data))
         return redirect(url_for("admin.users"))
-    return render_template("admin/user_form.html", form=form, title=f"Reset password: {user.username}", user=user)
+    return render_template("admin/user_form.html", form=form, title=f"Reset password: {user['username']}", user=user)
 
 
 # ------------------------------------------------------------ departments
 @admin_bp.route("/departments")
 @role_required(ROLE_ADMIN)
 def departments():
-    return render_template("admin/departments.html", rows=AdminController().manage_departments(),
+    return render_template("admin/departments.html", departments=AdminController().manage_departments(),
                            confirm_form=ConfirmForm())
 
 
@@ -118,22 +119,22 @@ def department_create():
 def department_edit(department_id: int):
     controller = AdminController()
     dept = _or_404(controller.get_department(department_id))
-    form = DepartmentForm(obj=dept)
+    form = DepartmentForm(data=dept)
     if form.validate_on_submit():
-        result = controller.update_department(dept, form.name.data, form.description.data)
+        result = controller.update_department(department_id, form.name.data, form.description.data)
         _flash(result)
         if result.success:
             return redirect(url_for("admin.departments"))
-    return render_template("admin/department_form.html", form=form, title=f"Edit department: {dept.name}")
+    return render_template("admin/department_form.html", form=form, title=f"Edit department: {dept['name']}")
 
 
 @admin_bp.route("/departments/<int:department_id>/delete", methods=["POST"])
 @role_required(ROLE_ADMIN)
 def department_delete(department_id: int):
     controller = AdminController()
-    dept = _or_404(controller.get_department(department_id))
+    _or_404(controller.get_department(department_id))
     if ConfirmForm().validate_on_submit():
-        _flash(controller.delete_department(dept))
+        _flash(controller.delete_department(department_id))
     return redirect(url_for("admin.departments"))
 
 
@@ -157,7 +158,7 @@ def settings():
             {field: form[field].data for field in (
                 "alpha", "correction_method", "min_sample_size", "min_group_size",
                 "survey_open", "current_survey_period", "organization_name")},
-            current_user,
+            current_user.id,
         )
         _flash(result)
         if result.success:
@@ -172,7 +173,7 @@ def backups():
     controller = AdminController()
     form = BackupForm()
     if form.validate_on_submit():
-        _flash(controller.backup_database(current_user, form.note.data))
+        _flash(controller.backup_database(current_user.id, form.note.data))
         return redirect(url_for("admin.backups"))
     return render_template("admin/backups.html", form=form, upload_form=RestoreUploadForm(),
                            confirm_form=ConfirmForm(), backups=controller.list_backups())
@@ -182,11 +183,13 @@ def backups():
 @role_required(ROLE_ADMIN)
 def backup_restore(backup_id: int):
     controller = AdminController()
-    record = _or_404(controller.get_backup(backup_id))
-    if not controller.backup_path_is_safe(record):
-        abort(400)
+    if not controller.backup_exists(backup_id):
+        abort(404)
+    path = controller.backup_file_path(backup_id)
+    if path is None:
+        abort(400)  # only files inside backups/ may be restored
     if ConfirmForm().validate_on_submit():
-        _flash(controller.restore_database(record.file_path, current_user))
+        _flash(controller.restore_database(path, current_user.id))
     return redirect(url_for("admin.backups"))
 
 
@@ -198,7 +201,7 @@ def backup_restore_upload():
     if form.validate_on_submit():
         upload = form.backup_file.data
         path = controller.save_uploaded_backup(upload, secure_filename(upload.filename) or "backup.db")
-        _flash(controller.restore_database(path, current_user))
+        _flash(controller.restore_database(path, current_user.id))
     else:
         for errors in form.errors.values():
             for error in errors:
@@ -217,18 +220,14 @@ def repository():
 @admin_bp.route("/repository/datasets/<int:dataset_id>/archive", methods=["POST"])
 @role_required(ROLE_ADMIN)
 def dataset_archive(dataset_id: int):
-    controller = AdminController()
-    dataset = _or_404(controller.get_dataset(dataset_id))
     if ConfirmForm().validate_on_submit():
-        _flash(controller.archive_dataset(dataset))
+        _flash(AdminController().archive_dataset(dataset_id))
     return redirect(url_for("admin.repository"))
 
 
 @admin_bp.route("/repository/datasets/<int:dataset_id>/delete", methods=["POST"])
 @role_required(ROLE_ADMIN)
 def dataset_delete(dataset_id: int):
-    controller = AdminController()
-    dataset = _or_404(controller.get_dataset(dataset_id))
     if ConfirmForm().validate_on_submit():
-        _flash(controller.delete_dataset(dataset))
+        _flash(AdminController().delete_dataset(dataset_id))
     return redirect(url_for("admin.repository"))
