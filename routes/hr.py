@@ -1,13 +1,18 @@
 """HR Manager blueprint."""
-from flask import Blueprint, abort, flash, redirect, render_template, url_for
+from datetime import date
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from analysis import ANALYSIS_CLASSES, ANALYSIS_DESCRIPTIONS
 from controllers.analysis_controller import AnalysisController
+from controllers.dashboard_controller import DashboardController
 from controllers.dataset_controller import DatasetController
+from controllers.employee_controller import EmployeeController
 from forms.common import ConfirmForm
 from forms.analysis_forms import ANY, AnalysisForm
 from forms.dataset_forms import CleaningForm, DatasetUploadForm
+from forms.employee_forms import EmployeeForm, PerformanceReviewForm
 from models import ROLE_HR
 from utils.decorators import role_required
 
@@ -21,7 +26,10 @@ def _flash(result) -> None:
 @hr_bp.route("/dashboard")
 @role_required(ROLE_HR)
 def dashboard():
-    return render_template("hr/dashboard.html")
+    source = request.args.get("source", "historical")
+    department = request.args.get("department") or None
+    data = DashboardController().apply_filter(source, department)
+    return render_template("hr/dashboard.html", dash=data)
 
 
 # --------------------------------------------------------------- datasets
@@ -132,3 +140,108 @@ def analysis_result(result_id: int):
         abort(404)
     return render_template("hr/analysis_result.html", saved=saved, result=saved["results"],
                            insights=saved["insights"])
+
+
+# -------------------------------------------------------------- employees
+def _employee_form_values(form: EmployeeForm) -> dict:
+    return {field: form[field].data for field in ("full_name", "department_id", "job_role", "job_level",
+                                                   "date_joined", "employment_status", "exit_date")}
+
+
+@hr_bp.route("/employees")
+@role_required(ROLE_HR)
+def employees():
+    status = request.args.get("status") or None
+    return render_template("hr/employees.html", employees=EmployeeController().list_employees(status), status=status)
+
+
+@hr_bp.route("/employees/new", methods=["GET", "POST"])
+@role_required(ROLE_HR)
+def employee_create():
+    controller = EmployeeController()
+    form = EmployeeForm()
+    form.department_id.choices = controller.department_choices()
+    del form.employment_status, form.exit_date  # a new employee is always active
+    if form.validate_on_submit():
+        values = {field: form[field].data for field in ("full_name", "department_id", "job_role", "job_level",
+                                                         "date_joined")}
+        result = controller.add_employee(values)
+        _flash(result)
+        if result.success:
+            return redirect(url_for("hr.employee_detail", employee_id=result.data["id"]))
+    return render_template("hr/employee_form.html", form=form, title="Add employee")
+
+
+@hr_bp.route("/employees/<int:employee_id>")
+@role_required(ROLE_HR)
+def employee_detail(employee_id: int):
+    details = EmployeeController().view_employee_details(employee_id)
+    if details is None:
+        abort(404)
+    review_form = PerformanceReviewForm(data={"review_period": details["current_review_period"]})
+    return render_template("hr/employee_detail.html", d=details, review_form=review_form, confirm_form=ConfirmForm())
+
+
+@hr_bp.route("/employees/<int:employee_id>/edit", methods=["GET", "POST"])
+@role_required(ROLE_HR)
+def employee_edit(employee_id: int):
+    controller = EmployeeController()
+    details = controller.view_employee_details(employee_id)
+    if details is None:
+        abort(404)
+    employee = details["employee"]
+    form = EmployeeForm(data={**employee, "date_joined": _to_date(employee["date_joined"]),
+                              "exit_date": _to_date(employee["exit_date"])})
+    form.department_id.choices = controller.department_choices()
+    if form.validate_on_submit():
+        result = controller.update_employee(employee_id, _employee_form_values(form))
+        _flash(result)
+        if result.success:
+            return redirect(url_for("hr.employee_detail", employee_id=employee_id))
+    return render_template("hr/employee_form.html", form=form, title=f"Edit {employee['employee_code']}")
+
+
+@hr_bp.route("/employees/<int:employee_id>/delete", methods=["POST"])
+@role_required(ROLE_HR)
+def employee_delete(employee_id: int):
+    if ConfirmForm().validate_on_submit():
+        result = EmployeeController().delete_employee(employee_id)
+        _flash(result)
+        if result.success:
+            return redirect(url_for("hr.employees"))
+    return redirect(url_for("hr.employee_detail", employee_id=employee_id))
+
+
+@hr_bp.route("/employees/<int:employee_id>/reviews", methods=["POST"])
+@role_required(ROLE_HR)
+def employee_review(employee_id: int):
+    form = PerformanceReviewForm()
+    if form.validate_on_submit():
+        _flash(EmployeeController().add_performance_review(employee_id, form.review_period.data, form.rating.data,
+                                                           form.comments.data, current_user.id))
+    else:
+        for errors in form.errors.values():
+            for error in errors:
+                flash(error, "danger")
+    return redirect(url_for("hr.employee_detail", employee_id=employee_id) + "#reviews")
+
+
+def _to_date(value):
+    return date.fromisoformat(value) if value else None
+
+
+# --------------------------------------------------------------- feedback
+@hr_bp.route("/feedback")
+@role_required(ROLE_HR)
+def feedback():
+    status = request.args.get("status") or None
+    return render_template("hr/feedback.html", items=EmployeeController().list_feedback(status), status=status,
+                           confirm_form=ConfirmForm())
+
+
+@hr_bp.route("/feedback/<int:feedback_id>/reviewed", methods=["POST"])
+@role_required(ROLE_HR)
+def feedback_reviewed(feedback_id: int):
+    if ConfirmForm().validate_on_submit():
+        _flash(EmployeeController().mark_feedback_reviewed(feedback_id))
+    return redirect(url_for("hr.feedback"))

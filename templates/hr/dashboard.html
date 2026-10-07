@@ -1,9 +1,57 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header %}
+{% from "partials/components.html" import page_header, kpi_card, chart_container, empty_state, data_table, stat_badge %}
 {% block title %}HR dashboard{% endblock %}
 {% block content %}
-{{ page_header("HR dashboard") }}
-<div class="row g-4">
-  <div class="col-lg-6">{% include "partials/_account_card.html" %}</div>
-</div>
+{% call page_header("HR dashboard", dash.source_label ~ (" · " ~ dash.dataset_name if dash.dataset_name else "") ~ (" · period " ~ dash.survey_period if dash.survey_period else "") ~ " · n = " ~ dash.n) %}
+  <div class="btn-group" role="group" aria-label="Data source">
+    <a class="btn btn-sm {{ 'btn-primary' if dash.source == 'historical' else 'btn-outline-primary' }}" href="{{ url_for('hr.dashboard', source='historical') }}">Historical dataset</a>
+    <a class="btn btn-sm {{ 'btn-primary' if dash.source == 'survey' else 'btn-outline-primary' }}" href="{{ url_for('hr.dashboard', source='survey') }}">Live survey</a>
+  </div>
+{% endcall %}
+
+{% if dash.departments %}
+<form method="get" class="row g-2 align-items-end mb-4">
+  <input type="hidden" name="source" value="{{ dash.source }}">
+  <div class="col-auto">
+    <label class="form-label small-text" for="department">Department</label>
+    <select class="form-select form-select-sm" id="department" name="department">
+      <option value="">All departments</option>
+      {% for d in dash.departments %}<option value="{{ d }}" {{ 'selected' if dash.filters.department == d }}>{{ d }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary" type="submit">Apply filter</button></div>
+</form>
+{% endif %}
+
+{% if dash.empty %}
+  <div class="card">{{ empty_state(dash.empty_message, url_for('hr.dataset_upload') if dash.source == 'historical' and not dash.dataset_name else None, "Import a dataset") }}</div>
+{% else %}
+  {% set k = dash.kpis %}
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">{{ kpi_card("Total employees", k.total_employees) }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Attrition count", k.attrition_count, "employees who left") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Attrition rate", (k.attrition_rate|num(1) ~ "%") if k.attrition_rate is not none else "—") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean performance rating", k.mean_performance_rating|num, "scale 1–4") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean job satisfaction", k.mean_job_satisfaction|num, "scale 1–4") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean environment satisfaction", k.mean_environment_satisfaction|num, "scale 1–4") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean work-life balance", k.mean_work_life_balance|num, "scale 1–4") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean job involvement", k.mean_job_involvement|num, "scale 1–4") }}</div>
+  </div>
+  <div class="row g-4 mb-4">
+    {% for chart in dash.charts %}
+      <div class="col-xl-4 col-lg-6">{{ chart_container(chart.id, chart.title, chart.figure, dash.source_label, dash.n) }}</div>
+    {% endfor %}
+  </div>
+  {% call data_table(["Department", ("n", "numeric"), ("Left", "numeric"), ("Attrition rate", "numeric")], title="Attrition by department", compact=True, is_empty=not dash.attrition_by_department) %}
+    {% for d in dash.attrition_by_department %}
+      <tr><td>{{ d.department }}</td><td class="table-numeric">{{ d.n }}</td>
+        {% if d.hidden %}<td colspan="2">{{ stat_badge("insufficient responses", "neutral") }}</td>
+        {% else %}<td class="table-numeric">{{ d.left }}</td><td class="table-numeric">{{ d.rate|num(1) }}%</td>{% endif %}</tr>
+    {% endfor %}
+  {% endcall %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 {% endblock %}

@@ -41,7 +41,7 @@ class WellBeingAnalysis(Analysis):
         charts = [self.chart("wellbeing-distribution", "Response distribution of the five well-being items (%)",
                              "grouped_bar", {"x": ["1", "2", "3", "4"], "series": series,
                                              "x_title": "Response level (1 = lowest, 4 = highest)",
-                                             "y_title": "% of respondents", "y_range": [0, 100]})]
+                                             "y_title": "% of respondents"})]
         wbi = wellbeing_index(self.df).dropna()
         if len(wbi):
             edges = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0001]

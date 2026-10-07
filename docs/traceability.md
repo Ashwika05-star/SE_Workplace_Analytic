@@ -107,5 +107,19 @@ All routes `@role_required("hr")`; controller = `AnalysisController`; analysis c
 | Saved results history | `GET /hr/analysis/results` | hr/analysis_results.html | `list_results` | `AnalysisResult` | test_results_history_and_404 |
 | Access control | all `/hr/analysis*` | errors/403.html | `role_required("hr")` | — | test_analysis_pages_are_hr_only |
 
+## Phase 6 — HR dashboard + employee management (Section 11 HR part)
+
+| Use case | Route (boundary) | Template | Controller method (control) | Model / analysis | Tests (tests/test_dashboard_employees.py) |
+|---|---|---|---|---|---|
+| View HR dashboard (source switch) | `GET /hr/dashboard?source=` | hr/dashboard.html | `DashboardController.load_dashboard` | `analysis/dashboard.py` `compute_kpis`, `dashboard_charts`, `attrition_by_department`; D3 or D2 | test_dashboard_kpis_match_hand_computed_values, test_dashboard_shows_kpis_and_charts, test_dashboard_empty_state_without_dataset, test_dashboard_survey_source_and_privacy, test_dashboard_survey_hidden_below_min_group_size |
+| Filter dashboard | `GET /hr/dashboard?department=` | hr/dashboard.html | `DashboardController.apply_filter` | `analysis.filters` | test_dashboard_department_filter |
+| List employees | `GET /hr/employees` | hr/employees.html | `EmployeeController.list_employees` | `Employee` (D1) | test_hr_pages_forbidden_for_other_roles |
+| Add employee (generates code) | `GET/POST /hr/employees/new` | hr/employee_form.html | `add_employee` | `Employee.next_employee_code` | test_add_employee_generates_code_that_can_register, test_add_employee_validation |
+| View employee details | `GET /hr/employees/<id>` | hr/employee_detail.html | `view_employee_details` | `Employee`, `User`, `WellBeingSurvey` (periods only), `PerformanceReview` | test_employee_detail_hides_individual_survey_answers |
+| Update employee (incl. mark left) | `GET/POST /hr/employees/<id>/edit` | hr/employee_form.html | `update_employee` | `Employee` | test_update_employee_mark_left_requires_exit_date |
+| Delete employee | `POST /hr/employees/<id>/delete` | hr/employee_detail.html | `delete_employee` | `Employee` | test_delete_only_unused_employee_records |
+| Add performance review | `POST /hr/employees/<id>/reviews` | hr/employee_detail.html | `add_performance_review` | `PerformanceReview` (D2) | test_add_performance_review_and_duplicate_period |
+| Feedback inbox | `GET /hr/feedback`, `POST /hr/feedback/<id>/reviewed` | hr/feedback.html | `list_feedback`, `mark_feedback_reviewed` | `EmployeeFeedback` (D2) | test_feedback_inbox_mark_reviewed |
+
 ### Not yet implemented (later phases)
-HR dashboard KPIs + employee management (6), employee survey/feedback (7), reports (8).
+Employee survey/feedback (7), reports (8).

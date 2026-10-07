@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, form_fields %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{{ page_header(title) }}
+<div class="row"><div class="col-lg-6">
+  {% call card() %}
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ form_fields(form) }}
+      {{ form.submit(class="btn btn-primary") }}
+      <a class="btn btn-link" href="{{ url_for('hr.employees') }}">Cancel</a>
+    </form>
+  {% endcall %}
+</div></div>
+{% endblock %}

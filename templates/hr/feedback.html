@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, data_table, stat_badge, post_button %}
+{% block title %}Feedback inbox{% endblock %}
+{% block content %}
+{% call page_header("Feedback inbox", "Free-text feedback from employees. It is not used in any statistics.") %}
+  <div class="btn-group" role="group" aria-label="Filter by status">
+    <a class="btn btn-sm {{ 'btn-primary' if not status else 'btn-outline-primary' }}" href="{{ url_for('hr.feedback') }}">All</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'new' else 'btn-outline-primary' }}" href="{{ url_for('hr.feedback', status='new') }}">New</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'reviewed' else 'btn-outline-primary' }}" href="{{ url_for('hr.feedback', status='reviewed') }}">Reviewed</a>
+  </div>
+{% endcall %}
+{% call data_table(["Received", "From", "Category", "Message", "Status", ("", "end")], is_empty=not items, empty_message="No feedback.") %}
+  {% for f in items %}
+    <tr>
+      <td class="small-text text-nowrap">{{ f.submitted_at|dt }}</td>
+      <td>{{ f.employee_name }} <span class="small-text text-muted">{{ f.employee_code }}</span></td>
+      <td>{{ f.category }}</td>
+      <td>{{ f.message }}</td>
+      <td>{{ stat_badge("New", "warning") if f.status == "new" else stat_badge("Reviewed", "success") }}</td>
+      <td class="text-end">{% if f.status == "new" %}{{ post_button(url_for('hr.feedback_reviewed', feedback_id=f.id), "Mark reviewed", confirm_form, "outline-success") }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+{% endcall %}
+{% endblock %}

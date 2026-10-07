@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, data_table, stat_badge %}
+{% block title %}Employees{% endblock %}
+{% block content %}
+{% call page_header("Employees", "Live organisation employees. Each new employee gets a one-time code to register an account.") %}
+  <div class="btn-group" role="group" aria-label="Filter by status">
+    <a class="btn btn-sm {{ 'btn-primary' if not status else 'btn-outline-primary' }}" href="{{ url_for('hr.employees') }}">All</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'active' else 'btn-outline-primary' }}" href="{{ url_for('hr.employees', status='active') }}">Active</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'left' else 'btn-outline-primary' }}" href="{{ url_for('hr.employees', status='left') }}">Left</a>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('hr.employee_create') }}">Add employee</a>
+{% endcall %}
+{% call data_table(["Code", "Name", "Department", "Job role", ("Level", "numeric"), "Joined", "Status", "Account", ("", "end")],
+                   is_empty=not employees, empty_message="No employees yet.") %}
+  {% for e in employees %}
+    <tr>
+      <td><code>{{ e.employee_code }}</code></td>
+      <td class="fw-semibold">{{ e.full_name }}</td>
+      <td>{{ e.department_name }}</td>
+      <td>{{ e.job_role }}</td>
+      <td class="table-numeric">{{ e.job_level }}</td>
+      <td class="small-text">{{ e.date_joined }}</td>
+      <td>{{ stat_badge("Active", "success") if e.employment_status == "active" else stat_badge("Left", "neutral") }}</td>
+      <td>{{ stat_badge("Registered", "info") if e.has_account else stat_badge("Code unused", "warning") }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.employee_detail', employee_id=e.id) }}">Open</a></td>
+    </tr>
+  {% endfor %}
+{% endcall %}
+{% endblock %}

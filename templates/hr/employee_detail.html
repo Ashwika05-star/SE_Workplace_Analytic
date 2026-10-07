@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, definition_list, data_table, stat_badge, form_field, alert, post_button %}
+{% set e = d.employee %}
+{% block title %}{{ e.full_name }}{% endblock %}
+{% block content %}
+{% call page_header(e.full_name, e.employee_code ~ " · " ~ e.department_name) %}
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.employee_edit', employee_id=e.id) }}">Edit</a>
+  {{ post_button(url_for('hr.employee_delete', employee_id=e.id), "Delete", confirm_form, "outline-danger", "Delete this employee record? Only records created by mistake can be deleted.") }}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.employees') }}">All employees</a>
+{% endcall %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    {% call card("Profile", "h-100") %}
+      {{ definition_list([
+        ("Employee code", e.employee_code), ("Department", e.department_name), ("Job role", e.job_role),
+        ("Job level", e.job_level), ("Date joined", e.date_joined), ("Status", e.employment_status|capitalize),
+        ("Exit date", e.exit_date),
+      ]) }}
+    {% endcall %}
+  </div>
+  <div class="col-lg-6">
+    {% call card("Account and participation", "h-100") %}
+      {% if d.account %}
+        {{ definition_list([("Account", d.account.username ~ " (" ~ d.account.email ~ ")"), ("Last login", d.account.last_login|dt)]) }}
+      {% else %}
+        {{ alert("Not registered yet. Give the employee the code " ~ e.employee_code ~ " to register at the login page.", "info") }}
+      {% endif %}
+      <p class="mt-3 mb-1 fw-semibold">Survey periods submitted</p>
+      <p class="small-text mb-2">{% for s in d.survey_periods %}{{ stat_badge(s.survey_period, "info") }} {% else %}None yet.{% endfor %}</p>
+      <p class="small-text text-muted mb-0">Individual survey answers are confidential and are only reported as group results.</p>
+    {% endcall %}
+  </div>
+</div>
+<div class="row g-4" id="reviews">
+  <div class="col-lg-7">
+    {% call data_table(["Period", "Rating", "Comments", "Reviewer"], title="Performance reviews", is_empty=not d.reviews, empty_message="No reviews yet.") %}
+      {% for r in d.reviews %}<tr><td>{{ r.review_period }}</td><td>{{ r.rating }}</td><td class="small-text">{{ r.comments or "—" }}</td><td class="small-text">{{ r.reviewer_name }}</td></tr>{% endfor %}
+    {% endcall %}
+  </div>
+  <div class="col-lg-5">
+    {% call card("Add performance review") %}
+      <form method="post" action="{{ url_for('hr.employee_review', employee_id=e.id) }}" novalidate>
+        {{ review_form.hidden_tag() }}
+        {{ form_field(review_form.review_period) }}
+        {{ form_field(review_form.rating) }}
+        {{ form_field(review_form.comments, rows=3) }}
+        {{ review_form.submit(class="btn btn-primary") }}
+      </form>
+    {% endcall %}
+  </div>
+</div>
+{% endblock %}

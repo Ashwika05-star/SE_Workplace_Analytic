@@ -10,13 +10,41 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 3 | Dataset management | Done | 2026-10-08 | `5c412be` | 173 passed |
 | 4 | Analysis engine | Done | 2026-10-08 | `3d68a9a` | 229 passed |
 | 5 | HR analysis pages | Done | 2026-10-08 | `3004df0` | 249 passed |
-| 6 | HR dashboard + employee management | Not started | — | — | — |
+| 6 | HR dashboard + employee management | Done | 2026-10-08 | `b73b0ff` | 274 passed |
 | 7 | Employee module | Not started | — | — | — |
 | 8 | Reports | Not started | — | — | — |
 | 9 | Hardening | Not started | — | — | — |
 | 10 | REST API for external frontends | Not started | — | — | — |
 
-**Next phase: 6 — HR dashboard + employee management.**
+**Next phase: 7 — Employee module.**
+
+---
+
+## Phase 6 — HR dashboard + employee management
+
+### What was built
+- **HR dashboard** with a source switch (historical / live survey) and a department filter:
+  8 KPI cards (total employees, attrition count, attrition rate, mean job satisfaction, environment
+  satisfaction, work-life balance, job involvement, performance rating), three charts (attrition
+  distribution, satisfaction distribution, attrition rate by department) titled with source and n,
+  and an attrition-by-department table. Empty state "Import a dataset to begin." with an upload link.
+- `analysis/dashboard.py` (pure KPI/chart functions) + `DashboardController.load_dashboard` / `apply_filter`.
+- **Employee management** (`EmployeeController`): list (filter active/left), add (generates the
+  EMP-xxxx registration code), view details, edit (incl. marking as left with an exit date), delete.
+- **Performance reviews**: add from the employee page (period YYYY-Qn, rating 1–4, one per period).
+- **Feedback inbox**: list (all / new / reviewed), mark as reviewed.
+- Tests: 25 new in `tests/test_dashboard_employees.py`; 274 total.
+
+### Deviations / decisions
+- **Survey privacy on the dashboard**: if fewer than `min_group_size` survey responses match, the whole
+  dashboard shows "insufficient responses"; department rows below the minimum are hidden.
+- **HR does not see individual survey answers** on the employee page — only which periods were
+  submitted. Survey results are reported in aggregate only, so employees can answer honestly.
+- **Delete is only for records created by mistake**: an employee with an account, surveys, reviews,
+  feedback or reports cannot be deleted; HR marks them as "left" instead (keeps history and FKs valid).
+- **Feedback inbox methods live in `EmployeeController`** (`list_feedback`, `mark_feedback_reviewed`);
+  the diagram has no separate feedback controller. Employees submit feedback via `SurveyController` (Phase 7).
+- The dashboard's department filter is a GET form (read-only, bookmarkable; no CSRF needed).
 
 ---
 
