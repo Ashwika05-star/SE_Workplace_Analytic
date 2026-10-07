@@ -74,6 +74,27 @@ pure validation/cleaning rules in `utils/dataset_validation.py` (pandas only, no
 | HR confirms → storeDataset | `POST /hr/datasets/<id>/store` | hr/dataset_detail.html | `store_dataset` (one transaction) | `to_records` → `EmployeeRecord` (D3); status `cleaned` | test_full_workflow_clean_store_activate, test_ibm_dataset_imports |
 | setActiveDataset | `POST /hr/datasets/<id>/activate` | hr/dataset_detail.html | `set_active_dataset` | `EmployeeDataset.is_active` (partial unique index) | test_only_one_dataset_active, test_cannot_activate_unstored_dataset |
 
+## Phase 4 — Analysis engine (Sections 8–10, DFD Level 2 process 4)
+
+`analysis/` is pure Python (pandas/NumPy/SciPy, no Flask/DB — enforced by tests/test_conventions.py).
+Controller = `AnalysisController` (controllers/analysis_controller.py). HTML pages come in Phase 5;
+in this phase the engine is used by `scripts/run_analysis.py` and the tests.
+
+| DFD step / use case | Controller method | Analysis class / method | Store | Tests |
+|---|---|---|---|---|
+| 4.1 Select analysis | `start_analysis(type, source, filters)` | `ANALYSIS_CLASSES[type]` | — | test_controller_historical_run_is_saved |
+| 4.2 Prepare data | `prepare_analysis_data(source, filters)` | `analysis.filters.apply_filters` | D3 `employee_records` (historical) or D2 `wellbeing_surveys` + D1 `employees` (survey) — never combined | test_controller_survey_source_never_mixes_with_historical, test_filters, test_controller_uses_settings_and_filters |
+| 4.3 Perform analysis (descriptive) | — | `Analysis.run` → `calculate_metrics` (template method); `StatisticalAnalysis.generate_descriptive_statistics`, `cronbach_alpha`, `generate_correlation_matrix` | — | test_descriptives_match_hand_computed_values, test_cronbach_alpha_known_example, test_attrition_rate, test_wellbeing_metrics_and_wbi |
+| 4.4 Statistical analysis | — | `analyze_relationships`; `StatisticalAnalysis.select_test`, `test_significance`, `apply_correction`, `apply_family_correction`, `identify_relationship` | — | test_select_test_per_variable_pair, test_spearman_matches_scipy, test_mann_whitney_matches_scipy_and_rank_biserial, test_chi_square_*, test_fisher_exact_when_expected_counts_small, test_benjamini_hochberg_*, test_min_sample_size_gives_descriptives_only |
+| 4.5 Generate insights + save | `save_analysis_result` | `generate_insights`; `analysis/insights.py` (`describe_test_result`, `group_rate_sentence`, `ranking_sentence`, `check_language`, `CAUSATION_NOTE`) | D4 `analysis_results` | test_generated_insights_never_contain_causal_words, test_non_significant_result_still_produces_an_insight |
+| Well-being analysis | | `WellBeingAnalysis` | | test_wellbeing_metrics_and_wbi, test_low_alpha_produces_note |
+| Performance analysis | | `PerformanceAnalysis` (2-value rating → Mann-Whitney + Spearman; PercentSalaryHike validation) | | test_performance_two_values_uses_mann_whitney_and_spearman |
+| Attrition analysis | | `AttritionAnalysis` | | test_attrition_rate, test_attrition_rate_by_level |
+| Correlation analysis | | `CorrelationAnalysis` (Spearman matrix; attrition excluded) | | test_correlation_matrix_symmetry_and_diagonal |
+| Compare departments | | `DepartmentComparison` (chi-square Department × Attrition, Cramér's V) | | test_department_comparison_hides_small_survey_groups |
+| Charts | | `Visualization.generate_graph` (THEME) | | test_every_analysis_returns_plain_json_with_note_last |
+| Research export | `scripts/run_analysis.py` | all classes | `research_outputs/*.csv` | (run manually) |
+
 ### Not yet implemented (later phases)
-Analysis engine (4), HR analysis pages (5),
+HR analysis pages (5),
 HR dashboard KPIs + employee management (6), employee survey/feedback (7), reports (8).

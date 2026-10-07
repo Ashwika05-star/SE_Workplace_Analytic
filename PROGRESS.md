@@ -8,7 +8,7 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 1 | Foundation | Done | 2026-10-08 | `e10ea50` | 52 passed |
 | 2 | Admin module | Done | 2026-10-08 | `11a4f3d` | 139 passed |
 | 3 | Dataset management | Done | 2026-10-08 | `5c412be` | 173 passed |
-| 4 | Analysis engine | Not started | — | — | — |
+| 4 | Analysis engine | Done | 2026-10-08 | `3d68a9a` | 229 passed |
 | 5 | HR analysis pages | Not started | — | — | — |
 | 6 | HR dashboard + employee management | Not started | — | — | — |
 | 7 | Employee module | Not started | — | — | — |
@@ -16,7 +16,56 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 9 | Hardening | Not started | — | — | — |
 | 10 | REST API for external frontends | Not started | — | — | — |
 
-**Next phase: 4 — Analysis engine.**
+**Next phase: 5 — HR analysis pages.**
+
+---
+
+## Phase 4 — Analysis engine
+
+### What was built
+- `analysis/variables.py` — variable registry (name, label, level, role, IBM source name, valid range /
+  categories, scale labels) for every Section 8 variable.
+- `analysis/statistical_analysis.py` — `StatisticalAnalysis`: descriptives, Spearman correlation matrix,
+  `select_test` (from measurement levels, with a one-sentence reason), Spearman / Pearson / Mann-Whitney
+  (rank-biserial r, Welch t as secondary) / chi-square (Yates on 2×2, φ) / Fisher exact / Cramér's V
+  (with the >20% expected-<5 warning), Benjamini–Hochberg and Bonferroni, effect-size labels,
+  group-size and no-variation guards ("insufficient data"), Cronbach's alpha.
+- `analysis/base.py` — abstract `Analysis` with the template method `run()`; min-sample-size rule.
+- `WellBeingAnalysis`, `PerformanceAnalysis`, `AttritionAnalysis`, `CorrelationAnalysis`, `DepartmentComparison`.
+- `analysis/insights.py` — rule-based templates, forbidden causal wording check, causation note last.
+- `analysis/visualization.py` — `Visualization.generate_graph` (bar, grouped bar, heatmap) and the single
+  chart THEME (palette validated for colour-vision deficiency; contrast relief = tables beside charts).
+- `analysis/filters.py` — department, gender, age band, job level, overtime.
+- `controllers/analysis_controller.py` — `start_analysis`, `prepare_analysis_data` (historical or survey,
+  never combined), `save_analysis_result` (D4), settings from system settings.
+- `scripts/run_analysis.py` — runs everything on the active dataset, prints, writes CSV tables to
+  `research_outputs/`, optional Markdown summary (`--markdown`).
+- Tests: `tests/test_statistics.py` (27) and `tests/test_analyses.py` (29); 229 total.
+- The IBM CSV was imported into the app database through the Phase 3 workflow (as HR: upload →
+  12/12 checks pass → no cleaning needed → 1470 rows stored → set active), then the script was run.
+
+### Real findings (IBM data, BH correction, α = 0.05) — full tables in `research_outputs/phase4_results.md`
+- Attrition rate 16.1% (237 / 1470). Cronbach's alpha of the five items = 0.002 → WBI is descriptive only.
+- **Attrition:** significant small associations with Years at Company (r = −0.30), OverTime (φ = 0.25),
+  Job Involvement (−0.17), Job Satisfaction (−0.16), Environment Satisfaction (−0.15), Distance from Home
+  (+0.12); Work-Life Balance (adj p = 0.053) and Relationship Satisfaction (0.102) not significant.
+- **Performance:** no factor significantly associated (all |effect| ≤ 0.05); rating has only values 3 and 4.
+  Validation: PercentSalaryHike vs rating ρ = 0.63.
+- **Department × Attrition:** χ² = 10.80, adj p = 0.005, Cramér's V = 0.086 (negligible).
+
+### Deviations / decisions
+- **Extra class `CorrelationAnalysis`** (the class diagram lists four subclasses; the schema's
+  `analysis_type` includes `correlation`, so it gets its own subclass for the same template method).
+- **Performance with two rating values:** both Mann-Whitney and Spearman p-values are in the one
+  correction family (the spec says all p-values of a run form one family).
+- **PercentSalaryHike validation check** is kept outside the correction family (it is a check of the
+  data, not one of the research hypotheses).
+- **Survey data source:** PerformanceRating = the employee's latest review; Attrition = employment
+  status "left"; YearsAtCompany = whole years since joining; gender/age filters are not available and
+  are reported as "not applied" rather than silently ignored.
+- **Signed effect sizes:** rank-biserial r and φ are positive when the "Yes/Left" group is higher.
+- **Fisher's exact test** reports χ² alongside, and its p-value is the one used.
+- `research_outputs/` is git-ignored (as specified), so the CSV tables and `phase4_results.md` are local only.
 
 ---
 
