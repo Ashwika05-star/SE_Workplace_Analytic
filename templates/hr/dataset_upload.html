@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, form_field, alert %}
+{% block title %}Upload dataset{% endblock %}
+{% block content %}
+{{ page_header("Upload dataset", "Step 1 of 4: upload → validate → clean → store") }}
+<div class="row"><div class="col-lg-7">
+  {% call card() %}
+    {{ alert("The file is checked read-only first. Nothing is changed or stored until you choose cleaning options and confirm.", "info") }}
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+      {{ form_field(form.name) }}
+      {{ form_field(form.csv_file, accept=".csv") }}
+      {{ form.submit(class="btn btn-primary") }}
+      <a class="btn btn-link" href="{{ url_for('hr.datasets') }}">Cancel</a>
+    </form>
+  {% endcall %}
+</div></div>
+{% endblock %}

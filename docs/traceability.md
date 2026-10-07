@@ -59,6 +59,21 @@ All routes are `@role_required("admin")`; controller = `AdminController` (contro
 | Delete dataset (blocked if analyses use it) | `POST /admin/repository/datasets/<id>/delete` | admin/repository.html | `delete_dataset` | `EmployeeDataset`, `EmployeeRecord` (cascade), `AnalysisResult` | test_delete_dataset_cascades_records_and_removes_raw_file, test_cannot_delete_dataset_used_by_analysis |
 | Access control | all `/admin/*` routes | errors/403.html | `role_required("admin")` | `User.role` | test_admin_pages_forbidden_for_other_roles, test_admin_actions_forbidden_for_other_roles, test_admin_cannot_open_hr_pages |
 
+## Phase 3 — Dataset management (Section 7, sequence diagram 3 corrected)
+
+All routes are `@role_required("hr")`; controller = `DatasetController` (controllers/dataset_controller.py);
+pure validation/cleaning rules in `utils/dataset_validation.py` (pandas only, no Flask/DB).
+
+| Use case / diagram message | Route (boundary) | Template | Controller method (control) | Logic / model | Tests (tests/test_datasets.py) |
+|---|---|---|---|---|---|
+| List datasets | `GET /hr/datasets` | hr/datasets.html | `list_datasets` | `EmployeeDataset` (D3) | test_dataset_pages_are_hr_only |
+| uploadDataset | `GET/POST /hr/datasets/upload` | hr/dataset_upload.html | `upload_dataset` (raw file saved unchanged to `uploads/`) | `EmployeeDataset` status `uploaded` | test_upload_saves_raw_file_unchanged, test_upload_rejects_non_csv |
+| validateDataset (read-only) | called by upload | hr/dataset_detail.html | `validate_dataset` | `read_csv`, `validate_dataframe` → `validation_report` JSON; status `validated` or rejected | test_valid_sample_passes_every_check, test_missing_columns_is_fatal, test_zero_data_rows_is_fatal, test_unparseable_file_is_fatal, test_missing_values_check_reports_rows_and_counts, test_duplicate_checks, test_invalid_value_checks_each_find_their_row, test_constant_column_warning, test_validation_is_read_only |
+| Show validation summary / reject fatal | `GET /hr/datasets/<id>` | hr/dataset_detail.html | `get_dataset` | — | test_fatal_upload_is_rejected_and_cannot_be_cleaned, test_detail_page_shows_problems_for_each_bad_fixture |
+| cleanDataset(options) (preview + log) | `POST /hr/datasets/<id>/clean` | hr/dataset_detail.html | `clean_dataset` | `clean_dataframe` → `cleaning_log` JSON | test_cleaning_options_and_log, test_cleaning_without_options_changes_nothing, test_duplicate_cleaning_keeps_first_occurrence, test_no_imputation_missing_values_are_never_filled, test_unknown_cleaning_option_rejected |
+| HR confirms → storeDataset | `POST /hr/datasets/<id>/store` | hr/dataset_detail.html | `store_dataset` (one transaction) | `to_records` → `EmployeeRecord` (D3); status `cleaned` | test_full_workflow_clean_store_activate, test_ibm_dataset_imports |
+| setActiveDataset | `POST /hr/datasets/<id>/activate` | hr/dataset_detail.html | `set_active_dataset` | `EmployeeDataset.is_active` (partial unique index) | test_only_one_dataset_active, test_cannot_activate_unstored_dataset |
+
 ### Not yet implemented (later phases)
-Dataset management (3), analysis engine (4), HR analysis pages (5),
+Analysis engine (4), HR analysis pages (5),
 HR dashboard KPIs + employee management (6), employee survey/feedback (7), reports (8).

@@ -14,6 +14,8 @@ from wtforms import (
 )
 from wtforms.validators import DataRequired, Email, EqualTo, InputRequired, Length, Optional, Regexp
 
+from .common import ConfirmForm  # noqa: F401  (re-exported for the admin routes)
+
 STAFF_ROLE_CHOICES = [("hr", "HR Manager"), ("admin", "Administrator")]
 ALL_ROLE_CHOICES = [("employee", "Employee")] + STAFF_ROLE_CHOICES
 USERNAME_RULE = Regexp(r"^[A-Za-z0-9_.-]+$", message="Use letters, numbers, dots, dashes or underscores.")
@@ -86,6 +88,3 @@ class RestoreUploadForm(FlaskForm):
     )
     submit = SubmitField("Validate and restore")
 
-
-class ConfirmForm(FlaskForm):
-    """Empty form for one-click POST actions (activate, delete, archive...): carries the CSRF token."""

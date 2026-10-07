@@ -1,0 +1,6 @@
+Age,BusinessTravel,DailyRate,Department,DistanceFromHome,Education,EducationField,EmployeeCount,EmployeeNumber,EnvironmentSatisfaction,Gender,HourlyRate,JobInvolvement,JobLevel,JobRole,MaritalStatus,MonthlyIncome,MonthlyRate,NumCompaniesWorked,Over18,OverTime,PercentSalaryHike,PerformanceRating,RelationshipSatisfaction,StandardHours,StockOptionLevel,TotalWorkingYears,TrainingTimesLastYear,WorkLifeBalance,YearsAtCompany,YearsInCurrentRole,YearsSinceLastPromotion,YearsWithCurrManager
+25,Travel_Rarely,800,Sales,1,1,Life Sciences,1,1,1,Male,50,2,1,Sales Executive,Single,2000,10000,0,Y,Yes,11,3,3,80,0,10,0,4,0,0,0,0
+26,Travel_Frequently,800,Research & Development,2,2,Medical,1,2,2,Female,50,3,2,Research Scientist,Married,2100,10000,1,Y,No,12,3,4,80,1,11,1,1,1,0,0,0
+27,Non-Travel,800,Human Resources,3,3,Marketing,1,3,3,Male,50,4,3,Laboratory Technician,Divorced,2200,10000,2,Y,No,13,3,1,80,2,12,2,2,2,1,0,1
+28,Travel_Rarely,800,Sales,4,4,Technical Degree,1,4,4,Female,50,1,4,Manager,Single,2300,10000,3,Y,Yes,14,3,2,80,3,13,3,3,3,1,1,1
+29,Travel_Frequently,800,Research & Development,5,5,Other,1,5,1,Male,50,2,5,Sales Executive,Married,2400,10000,4,Y,No,15,3,3,80,0,14,4,4,4,2,1,2
