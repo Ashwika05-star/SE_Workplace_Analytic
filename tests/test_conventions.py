@@ -35,7 +35,8 @@ def test_css_colours_only_in_single_root_block():
 
 
 def test_every_page_extends_base():
-    pages = [p for p in _templates() if "partials" not in p.parts and p.name != "base.html"]
+    # Partials live in templates/partials/ or start with "_" (included fragments, not pages).
+    pages = [p for p in _templates() if "partials" not in p.parts and p.name != "base.html" and not p.name.startswith("_")]
     assert pages, "no page templates found"
     missing = [str(p.relative_to(ROOT)) for p in pages if '{% extends "base.html" %}' not in p.read_text()]
     assert missing == []

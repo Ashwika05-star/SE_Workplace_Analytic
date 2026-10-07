@@ -1,0 +1,37 @@
+{% from "partials/components.html" import data_table, stat_badge %}
+
+{# Full test results: test, reason, statistic, raw p, adjusted p, effect size, label, significance. #}
+{% macro tests_table(tests, title="Statistical tests") %}
+{% call data_table(["Variables", "Test (and why)", "Statistic", ("Raw p", "numeric"), ("Adjusted p", "numeric"), "Effect size", "Significant", ("n", "numeric")], title=title) %}
+  {% for t in tests %}
+    <tr>
+      <td class="fw-semibold">{{ t.x_label }} × {{ t.y_label }}</td>
+      <td><div>{{ t.test_label }}</div><div class="small-text text-muted">{{ t.reason }}</div>
+        {% for w in t.warnings %}<div class="small-text">{{ stat_badge("warning", "warning") }} {{ w }}</div>{% endfor %}
+        {% if t.secondary %}<div class="small-text text-muted">{{ t.secondary.test_label }}: {{ t.secondary.statistic_name }} = {{ t.secondary.statistic|num }}, p = {{ t.secondary.p_value|pval }}</div>{% endif %}
+      </td>
+      {% if t.status == "ok" %}
+        <td class="text-nowrap">{{ t.statistic_name }} = {{ t.statistic|num }}</td>
+        <td class="table-numeric">{{ t.p_value|pval }}</td>
+        <td class="table-numeric">{{ t.adjusted_p|pval }}</td>
+        <td class="text-nowrap">{{ t.effect_size_name }} = {{ t.effect_size|num }}<br><span class="small-text text-muted">{{ t.effect_label }}{% if t.direction %}, {{ t.direction }}{% endif %}</span></td>
+        <td>{{ stat_badge("Yes", "success") if t.significant else stat_badge("No", "neutral") }}</td>
+      {% else %}
+        <td colspan="5" class="small-text">{{ stat_badge("not tested", "warning") }} {{ t.message }}</td>
+      {% endif %}
+      <td class="table-numeric">{{ t.n }}</td>
+    </tr>
+  {% endfor %}
+{% endcall %}
+{% endmacro %}
+
+{# Descriptive statistics for numeric/ordinal variables. #}
+{% macro descriptives_table(rows, title="Descriptive statistics") %}
+{% call data_table(["Variable", ("n", "numeric"), ("Missing", "numeric"), ("Mean", "numeric"), ("Median", "numeric"), ("SD", "numeric"), ("Min", "numeric"), ("Max", "numeric")], title=title, compact=True) %}
+  {% for d in rows %}
+    <tr><td>{{ d.label }}</td><td class="table-numeric">{{ d.n }}</td><td class="table-numeric">{{ d.missing }}</td>
+      <td class="table-numeric">{{ d.mean|num }}</td><td class="table-numeric">{{ d.median|num }}</td><td class="table-numeric">{{ d.sd|num }}</td>
+      <td class="table-numeric">{{ d.min|num(0) }}</td><td class="table-numeric">{{ d.max|num(0) }}</td></tr>
+  {% endfor %}
+{% endcall %}
+{% endmacro %}

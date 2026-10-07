@@ -14,8 +14,9 @@ from analysis.statistical_analysis import StatisticalAnalysis
 from analysis.variables import get
 from app_core.extensions import db
 from controllers.analysis_controller import AnalysisController
-from models import AnalysisResult, EmployeeDataset, EmployeeRecord, User
+from models import AnalysisResult
 from seed import seed_demo_data
+from tests.conftest import store_sample_dataset
 from utils.dataset_validation import read_csv, to_records
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -161,22 +162,8 @@ def test_filter_missing_from_source_is_reported():
 
 
 # -------------------------------------------------------------- controller
-def _store_sample_dataset(app, active=True):
-    with app.app_context():
-        hr = db.session.scalar(db.select(User).filter_by(username="hr"))
-        df, _ = read_csv(DATA / "valid_sample.csv")
-        dataset = EmployeeDataset(name="sample", original_filename="valid_sample.csv", stored_path="x",
-                                  uploaded_by=hr.id, status="cleaned", is_active=active, raw_row_count=40,
-                                  clean_row_count=40, cleaning_log={"rows_before": 40, "rows_after": 40, "steps": []})
-        db.session.add(dataset)
-        db.session.flush()
-        db.session.add_all(EmployeeRecord(dataset_id=dataset.id, **r) for r in to_records(df))
-        db.session.commit()
-        return dataset.id, hr.id
-
-
 def test_controller_historical_run_is_saved(app):
-    dataset_id, hr_id = _store_sample_dataset(app)
+    dataset_id, hr_id = store_sample_dataset(app)
     with app.app_context():
         result = AnalysisController().start_analysis("attrition", "historical", {}, hr_id)
         assert result.success
@@ -188,7 +175,7 @@ def test_controller_historical_run_is_saved(app):
 
 
 def test_controller_uses_settings_and_filters(app):
-    _, hr_id = _store_sample_dataset(app)
+    _, hr_id = store_sample_dataset(app)
     with app.app_context():
         from models import SystemSetting
         db.session.get(SystemSetting, "correction_method").value = "bonferroni"
@@ -200,14 +187,14 @@ def test_controller_uses_settings_and_filters(app):
 
 
 def test_controller_without_active_dataset(app):
-    _store_sample_dataset(app, active=False)
+    store_sample_dataset(app, active=False)
     with app.app_context():
         result = AnalysisController().start_analysis("attrition", "historical", {}, 1)
         assert not result.success and "No active dataset" in result.message
 
 
 def test_controller_survey_source_never_mixes_with_historical(app):
-    _, hr_id = _store_sample_dataset(app)
+    _, hr_id = store_sample_dataset(app)
     with app.app_context():
         seed_demo_data()
         df, meta = AnalysisController().prepare_analysis_data("survey")

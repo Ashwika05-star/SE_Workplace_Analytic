@@ -9,14 +9,47 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 2 | Admin module | Done | 2026-10-08 | `11a4f3d` | 139 passed |
 | 3 | Dataset management | Done | 2026-10-08 | `5c412be` | 173 passed |
 | 4 | Analysis engine | Done | 2026-10-08 | `3d68a9a` | 229 passed |
-| 5 | HR analysis pages | Not started | — | — | — |
+| 5 | HR analysis pages | Done | 2026-10-08 | `3004df0` | 249 passed |
 | 6 | HR dashboard + employee management | Not started | — | — | — |
 | 7 | Employee module | Not started | — | — | — |
 | 8 | Reports | Not started | — | — | — |
 | 9 | Hardening | Not started | — | — | — |
 | 10 | REST API for external frontends | Not started | — | — | — |
 
-**Next phase: 5 — HR analysis pages.**
+**Next phase: 6 — HR dashboard + employee management.**
+
+---
+
+## Phase 5 — HR analysis pages
+
+### What was built
+- **Analysis menu** (`/hr/analysis`): the five analyses with descriptions, data-source status
+  (active dataset, survey periods with responses) and the 10 most recent saved results.
+- **Run page** per analysis: data source (historical / live survey, never combined), survey period,
+  filters (department, gender, age band, job level, overtime). Choices for departments and periods
+  are read from the data.
+- **Result page**: method block (source, dataset or period, n, filters, α, correction, minimums,
+  who/when), notes (min-sample message, low alpha, limited performance variance, hidden groups),
+  Plotly charts each titled with source and n, the insights panel ending with the causation note,
+  type-specific tables (descriptives, response distribution, rating groups, rates by level, stayed vs
+  left, correlation matrix with significance stars, department profile) and the full tests table
+  (test + reason, statistic, raw p, adjusted p, effect size + label, significant, n; Welch t shown as
+  secondary; chi-square warnings shown).
+- **Saved results history** (`/hr/analysis/results`).
+- `static/vendor/plotly/plotly.min.js` (copied from the installed plotly package, v4.1.1) and
+  `static/js/charts.js`; new `insights_panel` component; RadioField support in `form_field`.
+- Tests: 20 new in `tests/test_analysis_pages.py`; 249 total.
+- Smoke test on the real app with the IBM data: all five analyses run and saved; charts verified to
+  draw in the browser (no console errors from the result pages).
+
+### Deviations / decisions
+- **"Generate report" button is not shown yet**: reports are Phase 8, and rule 2 forbids dummy buttons.
+- **Every chart has a table of the same numbers** next to it (accessibility relief for the three light
+  palette colours, and useful for the paper).
+- **Legend above charts** and taller heatmaps, after checking the rendered charts.
+- **Results keep their chart figures**: each saved result stores its Plotly figure JSON, so re-opening a
+  result shows exactly what was computed at the time.
+- The smoke-test runs on the IBM data remain in the demo database as saved results.
 
 ---
 

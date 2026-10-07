@@ -1,0 +1,18 @@
+{% from "partials/components.html" import data_table, stat_badge %}
+{% set m = result.metrics %}
+<div class="mb-4">
+{% call data_table(["Department", ("n", "numeric")] + m["items"]|map(attribute="label")|list + [("Mean WBI", "numeric"), ("Mean performance", "numeric"), ("Attrition rate", "numeric"), ("Overtime", "numeric")], title="Department profile", compact=True) %}
+  {% for d in m.departments %}
+    <tr><td class="fw-semibold">{{ d.department }}</td><td class="table-numeric">{{ d.n }}</td>
+      {% if d.hidden %}
+        <td colspan="{{ m['items']|length + 4 }}">{{ stat_badge("insufficient responses", "neutral") }}</td>
+      {% else %}
+        {% for item in m["items"] %}<td class="table-numeric">{{ d.item_means[item.name]|num }}</td>{% endfor %}
+        <td class="table-numeric">{{ d.wbi_mean|num }}</td><td class="table-numeric">{{ d.performance_mean|num }}</td>
+        <td class="table-numeric">{{ (d.attrition_rate|num(1) ~ "%") if d.attrition_rate is not none else "—" }}</td>
+        <td class="table-numeric">{{ (d.overtime_percent|num(1) ~ "%") if d.overtime_percent is not none else "—" }}</td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+{% endcall %}
+</div>

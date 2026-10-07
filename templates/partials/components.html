@@ -117,7 +117,7 @@
   {% if field.description %}<div class="form-text">{{ field.description }}</div>{% endif %}
   {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
 </div>
-{% elif field.type in ("MultiCheckboxField",) %}
+{% elif field.type in ("MultiCheckboxField", "RadioField") %}
 <fieldset class="mb-3">
   <legend class="form-label fs-6">{{ field.label.text }}</legend>
   {% for option in field %}
@@ -134,6 +134,19 @@
   {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
 </div>
 {% endif %}
+{% endmacro %}
+
+{# Rule-based insight sentences; the final causation note is styled as a note. #}
+{% macro insights_panel(insights, title="Insights") %}
+<div class="card h-100">
+  <div class="card-header">{{ title }}</div>
+  <div class="card-body">
+    <ul class="insight-list mb-2">
+      {% for sentence in insights[:-1] %}<li>{{ sentence }}</li>{% endfor %}
+    </ul>
+    {% if insights %}<p class="insight-note mb-0">{{ insights[-1] }}</p>{% endif %}
+  </div>
+</div>
 {% endmacro %}
 
 {# Every field of a form except the CSRF token and submit button, in declaration order. #}

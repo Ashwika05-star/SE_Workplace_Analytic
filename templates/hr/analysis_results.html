@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header %}
+{% block title %}Saved analysis results{% endblock %}
+{% block content %}
+{% call page_header("Saved analysis results", "Every run is saved with its data source, filters and settings.") %}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_index') }}">Back to analysis</a>
+{% endcall %}
+{% include "hr/analysis/_results_table.html" %}
+{% endblock %}

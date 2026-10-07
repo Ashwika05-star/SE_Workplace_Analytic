@@ -165,7 +165,8 @@ code { font-family: var(--font-family-mono); color: var(--color-primary); }
 .chart-container .chart-body { min-height: var(--chart-height); }
 .chart-container .chart-meta { color: var(--color-text-muted); font-size: var(--font-size-small); }
 
-.insight-list li { margin-bottom: var(--space-2); }
+.insight-list li { margin-bottom: var(--space-2); break-inside: avoid; }
+@media (min-width: 1200px) { .insight-list { column-count: 2; column-gap: var(--space-5); } }
 .insight-note { color: var(--color-text-muted); font-size: var(--font-size-small); font-style: italic; }
 
 .border-accent-warning { border-color: var(--color-warning); }

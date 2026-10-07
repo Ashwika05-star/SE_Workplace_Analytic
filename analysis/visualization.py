@@ -76,8 +76,10 @@ class Visualization:
         figure.update_layout(
             font={"family": THEME["font_family"], "size": THEME["font_size"], "color": THEME["text_color"]},
             paper_bgcolor=THEME["surface"], plot_bgcolor=THEME["surface"],
-            margin={"l": 60, "r": 20, "t": 20, "b": 60}, bargap=THEME["bar_gap"],
-            legend={"orientation": "h", "y": -0.2, "font": {"color": THEME["text_color"]}},
+            margin={"l": 60, "r": 20, "t": 40, "b": 60}, bargap=THEME["bar_gap"],
+            # Legend above the plot, so it never collides with the x-axis title.
+            legend={"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom",
+                    "font": {"color": THEME["text_color"]}},
             hoverlabel={"font": {"family": THEME["font_family"]}},
             xaxis={**axis, "title": {"text": data.get("x_title", "")}},
             yaxis={**axis, "title": {"text": data.get("y_title", "")},
@@ -85,3 +87,5 @@ class Visualization:
         )
         if data.get("heatmap_axes"):
             figure.update_yaxes(autorange="reversed")
+            # Taller canvas so each cell's value stays readable with ~13 variables.
+            figure.update_layout(height=max(420, 40 * len(data["y"]) + 160), margin={"l": 170, "b": 150})

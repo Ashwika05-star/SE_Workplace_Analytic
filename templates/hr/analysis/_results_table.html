@@ -1,0 +1,16 @@
+{% from "partials/components.html" import data_table, stat_badge %}
+{% call data_table(["Run", "Analysis", "Data source", ("n", "numeric"), "Filters", "By", ("", "end")],
+                   is_empty=not results, empty_message="No analyses have been run yet.") %}
+  {% for r in results %}
+    <tr>
+      <td class="small-text text-nowrap">{{ r.created_at|dt }}</td>
+      <td class="fw-semibold">{{ r.analysis_type|capitalize }}</td>
+      <td>{{ stat_badge("Historical" if r.data_source == "historical" else "Survey", "info" if r.data_source == "historical" else "primary") }}
+        <span class="small-text text-muted">{{ r.dataset_name or (r.parameters.survey_period if r.parameters) or "" }}</span></td>
+      <td class="table-numeric">{{ r.sample_size }}</td>
+      <td class="small-text">{% if r.parameters and r.parameters.filters %}{% for k, v in r.parameters.filters.items() %}{{ k|replace("_", " ") }}: {{ v }}{{ "; " if not loop.last }}{% endfor %}{% else %}None{% endif %}</td>
+      <td class="small-text">{{ r.creator_name }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.analysis_result', result_id=r.id) }}">View</a></td>
+    </tr>
+  {% endfor %}
+{% endcall %}

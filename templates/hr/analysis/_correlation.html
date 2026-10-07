@@ -1,0 +1,12 @@
+{% from "partials/components.html" import data_table %}
+{% set mx = result.metrics.matrix %}
+<div class="mb-4">
+{% call data_table(["Spearman ρ"] + mx.labels, title="Correlation matrix (ρ; * = significant after correction)", compact=True) %}
+  {% for row in mx.rho %}{% set i = loop.index0 %}
+    <tr><td class="fw-semibold">{{ mx.labels[i] }}</td>
+      {% for value in row %}{% set j = loop.index0 %}
+        <td class="table-numeric">{{ value|num }}{% if mx.p_adjusted and i != j and mx.p_adjusted[i][j] is not none and mx.p_adjusted[i][j] < result.settings.alpha %}*{% endif %}</td>
+      {% endfor %}</tr>
+  {% endfor %}
+{% endcall %}
+</div>

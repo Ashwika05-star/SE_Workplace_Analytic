@@ -95,6 +95,17 @@ in this phase the engine is used by `scripts/run_analysis.py` and the tests.
 | Charts | | `Visualization.generate_graph` (THEME) | | test_every_analysis_returns_plain_json_with_note_last |
 | Research export | `scripts/run_analysis.py` | all classes | `research_outputs/*.csv` | (run manually) |
 
+## Phase 5 — HR analysis pages (Section 10)
+
+All routes `@role_required("hr")`; controller = `AnalysisController`; analysis classes from Phase 4.
+
+| Use case | Route (boundary) | Template | Controller method | Analysis / model | Tests (tests/test_analysis_pages.py) |
+|---|---|---|---|---|---|
+| Choose analysis (DFD 4.1) | `GET /hr/analysis` | hr/analysis_index.html | `list_results`, `filter_options` | `ANALYSIS_CLASSES`, `ANALYSIS_DESCRIPTIONS` | test_analysis_index_lists_all_types |
+| Select source + filters, run | `GET/POST /hr/analysis/<type>` | hr/analysis_form.html | `start_analysis` → `prepare_analysis_data` → `save_analysis_result` | WellBeingAnalysis / PerformanceAnalysis / AttritionAnalysis / CorrelationAnalysis / DepartmentComparison; `AnalysisResult` (D4) | test_each_analysis_runs_and_renders, test_filters_are_applied_and_recorded, test_survey_source_runs_separately, test_no_active_dataset_message |
+| View result (charts, tables, insights) | `GET /hr/analysis/results/<id>` | hr/analysis_result.html + hr/analysis/_<type>.html | `get_result` | `Visualization` figures rendered by static/js/charts.js | test_attrition_page_shows_rates_tests_and_reasons |
+| Saved results history | `GET /hr/analysis/results` | hr/analysis_results.html | `list_results` | `AnalysisResult` | test_results_history_and_404 |
+| Access control | all `/hr/analysis*` | errors/403.html | `role_required("hr")` | — | test_analysis_pages_are_hr_only |
+
 ### Not yet implemented (later phases)
-HR analysis pages (5),
 HR dashboard KPIs + employee management (6), employee survey/feedback (7), reports (8).

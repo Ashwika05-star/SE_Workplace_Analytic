@@ -54,3 +54,24 @@ def login(client, username, password=None, follow_redirects=False):
         data={"username": username, "password": password or PASSWORDS[username]},
         follow_redirects=follow_redirects,
     )
+
+
+def store_sample_dataset(app, active=True):
+    """Store tests/data/valid_sample.csv (40 rows) as a cleaned dataset; returns (dataset_id, hr_user_id)."""
+    from pathlib import Path
+
+    from models import EmployeeDataset, EmployeeRecord
+    from utils.dataset_validation import read_csv, to_records
+
+    with app.app_context():
+        hr = db.session.scalar(db.select(User).filter_by(username="hr"))
+        df, _ = read_csv(Path(__file__).resolve().parent / "data" / "valid_sample.csv")
+        dataset = EmployeeDataset(name="sample", original_filename="valid_sample.csv", stored_path="x",
+                                  uploaded_by=hr.id, status="cleaned", is_active=active, raw_row_count=40,
+                                  clean_row_count=40, cleaning_log={"rows_before": 40, "rows_after": 40, "steps": [],
+                                                                    "options_selected": []})
+        db.session.add(dataset)
+        db.session.flush()
+        db.session.add_all(EmployeeRecord(dataset_id=dataset.id, **r) for r in to_records(df))
+        db.session.commit()
+        return dataset.id, hr.id

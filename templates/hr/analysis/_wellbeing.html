@@ -1,0 +1,16 @@
+{% from "partials/components.html" import kpi_card, data_table %}
+{% from "hr/analysis/_macros.html" import descriptives_table %}
+{% set m = result.metrics %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">{{ kpi_card("Mean Well-Being Index", m.wbi.mean|num, "SD " ~ (m.wbi.sd|num) ~ " · n = " ~ m.wbi.n) }}</div>
+  <div class="col-sm-4">{{ kpi_card("Cronbach's alpha (5 items)", m.cronbach_alpha.alpha|num if m.cronbach_alpha else "—", "≥ 0.70 = acceptable consistency") }}</div>
+  <div class="col-sm-4">{{ kpi_card("Working overtime", (m.overtime.percent_yes|num(1) ~ "%") if m.overtime else "—", ("n = " ~ m.overtime.n) if m.overtime else None) }}</div>
+</div>
+<div class="mb-4">{{ descriptives_table(m["items"] + [m.wbi]) }}</div>
+<div class="mb-4">
+{% call data_table(["Item", ("1", "numeric"), ("2", "numeric"), ("3", "numeric"), ("4", "numeric")], title="Response distribution (% of respondents)", compact=True) %}
+  {% for item in m["items"] %}
+    <tr><td>{{ item.label }}</td>{% for f in item.frequencies %}<td class="table-numeric">{{ f.percent|num(1) }}% <span class="small-text text-muted">({{ f.label }})</span></td>{% endfor %}</tr>
+  {% endfor %}
+{% endcall %}
+</div>

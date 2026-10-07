@@ -1,0 +1,27 @@
+{% from "partials/components.html" import kpi_card, data_table, stat_badge %}
+{% set a = result.metrics.attrition %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">{{ kpi_card("Employees", a.n) }}</div>
+  <div class="col-sm-4">{{ kpi_card("Left", a.left) }}</div>
+  <div class="col-sm-4">{{ kpi_card("Attrition rate", (a.rate|num(1) ~ "%") if a.rate is not none else "—") }}</div>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-xl-6">
+    {% call data_table(["Factor", "Level", ("n", "numeric"), ("Left", "numeric"), ("Attrition rate", "numeric")], title="Attrition rate by level", compact=True) %}
+      {% for row in result.metrics.rates_by_level %}{% for lv in row.levels %}
+        <tr><td>{{ row.label if loop.first else "" }}</td><td>{{ lv.label }}</td><td class="table-numeric">{{ lv.n }}</td>
+          <td class="table-numeric">{{ lv.left if not lv.hidden else "—" }}</td>
+          <td class="table-numeric">{{ (lv.rate|num(1) ~ "%") if not lv.hidden else stat_badge("insufficient responses", "neutral") }}</td></tr>
+      {% endfor %}{% endfor %}
+    {% endcall %}
+  </div>
+  <div class="col-xl-6">
+    {% call data_table(["Factor", ("Left: median (mean)", "numeric"), ("Stayed: median (mean)", "numeric")], title="Stayed vs left comparison", compact=True) %}
+      {% for t in result.tests if t.test == "mann_whitney" and t.groups|length == 2 %}
+        <tr><td>{{ t.x_label }}</td>
+          <td class="table-numeric">{{ t.groups[0].median|num(1) }} ({{ t.groups[0].mean|num }}) <span class="small-text text-muted">n={{ t.groups[0].n }}</span></td>
+          <td class="table-numeric">{{ t.groups[1].median|num(1) }} ({{ t.groups[1].mean|num }}) <span class="small-text text-muted">n={{ t.groups[1].n }}</span></td></tr>
+      {% endfor %}
+    {% endcall %}
+  </div>
+</div>

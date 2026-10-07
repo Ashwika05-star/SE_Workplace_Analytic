@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, form_field, alert %}
+{% block title %}{{ analysis.title }}{% endblock %}
+{% block content %}
+{% call page_header(analysis.title, analysis.description) %}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_index') }}">Back to analysis</a>
+{% endcall %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    {% call card("Data source and filters") %}
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ form_field(form.source) }}
+        {{ form_field(form.survey_period) }}
+        <div class="row">
+          <div class="col-md-6">{{ form_field(form.department) }}</div>
+          <div class="col-md-6">{{ form_field(form.job_level) }}</div>
+          <div class="col-md-4">{{ form_field(form.gender) }}</div>
+          <div class="col-md-4">{{ form_field(form.age_band) }}</div>
+          <div class="col-md-4">{{ form_field(form.overtime) }}</div>
+        </div>
+        {{ form.submit(class="btn btn-primary") }}
+      </form>
+    {% endcall %}
+  </div>
+  <div class="col-lg-5">
+    {% call card("About the data sources", "h-100") %}
+      <p class="small-text"><strong>Historical dataset</strong>:
+        {% if options.active_dataset %}{{ options.active_dataset.name }} ({{ options.active_dataset.clean_row_count }} records){% else %}no active dataset{% endif %}.
+        IBM HR Analytics is synthetic benchmark data.</p>
+      <p class="small-text"><strong>Live survey data</strong>: responses submitted by employees in this application
+        {% if options.survey_periods %}({{ options.survey_periods|join(", ") }}){% else %}(none yet){% endif %}.
+        Gender and age are not collected by the survey, so those filters apply to historical data only.</p>
+      {{ alert("Results show associations, not causes. Every test is corrected for multiple comparisons; significance uses the adjusted p-value.", "info") }}
+    {% endcall %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% from "partials/components.html" import card, data_table, definition_list %}
+{% set m = result.metrics %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    {% call data_table(["Rating", ("Employees", "numeric"), ("%", "numeric")], title="Performance rating distribution", compact=True) %}
+      {% for f in m.performance_rating.frequencies %}<tr><td>{{ f.label }}</td><td class="table-numeric">{{ f.count }}</td><td class="table-numeric">{{ f.percent|num(1) }}</td></tr>{% endfor %}
+    {% endcall %}
+  </div>
+  {% if m.group_means %}
+  <div class="col-lg-7">
+    {% set ns = namespace(headers=["Factor"]) %}
+    {% for r in m.distinct_ratings %}{% set ns.headers = ns.headers + [("Mean, rating " ~ r, "numeric")] %}{% endfor %}
+    {% call data_table(ns.headers, title="Mean by rating group", compact=True) %}
+      {% for g in m.group_means %}<tr><td>{{ g.label }}</td>{% for r in m.distinct_ratings %}<td class="table-numeric">{{ g.means[r|string]|num }}</td>{% endfor %}</tr>{% endfor %}
+    {% endcall %}
+  </div>
+  {% endif %}
+</div>
+{% if m.validation_check and m.validation_check.status == "ok" %}
+<div class="mb-4">
+  {% call card("Validation check (not a predictor): Percent Salary Hike × Performance Rating") %}
+    {{ definition_list([
+      ("Test", m.validation_check.test_label),
+      ("Spearman ρ", m.validation_check.effect_size|num ~ " (" ~ m.validation_check.effect_label ~ ")"),
+      ("p", m.validation_check.p_value|pval),
+      ("n", m.validation_check.n),
+    ]) }}
+  {% endcall %}
+</div>
+{% endif %}

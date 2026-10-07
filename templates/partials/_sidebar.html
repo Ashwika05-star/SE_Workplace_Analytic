@@ -9,6 +9,7 @@
     {{ nav_link('employee.dashboard', 'Dashboard') }}
   {% elif current_user.role == 'hr' %}
     {{ nav_link('hr.dashboard', 'Dashboard') }}
+    {{ nav_link('hr.analysis_index', 'Analysis', 'hr.analysis') }}
     {{ nav_link('hr.datasets', 'Datasets', 'hr.dataset') }}
   {% elif current_user.role == 'admin' %}
     {{ nav_link('admin.dashboard', 'Dashboard') }}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, alert, insights_panel, chart_container, definition_list %}
+{% from "hr/analysis/_macros.html" import tests_table %}
+{% block title %}{{ result.title }}{% endblock %}
+{% block content %}
+{% call page_header(result.title ~ " — result #" ~ saved.id, result.data_source_label) %}
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.analysis_run', analysis_type=result.analysis_type) }}">Run again</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_results') }}">All results</a>
+{% endcall %}
+
+{% set correction_names = {"benjamini_hochberg": "Benjamini–Hochberg (false discovery rate)", "bonferroni": "Bonferroni"} %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    {% call card("Method", "h-100") %}
+      {{ definition_list([
+        ("Data source", result.data_source_label),
+        ("Dataset" if saved.data_source == "historical" else "Survey period", saved.dataset_name if saved.data_source == "historical" else saved.parameters.survey_period),
+        ("Sample size (n)", result.n),
+        ("Filters", saved.parameters.filters.items()|map("join", ": ")|join("; ") if saved.parameters.filters else "None"),
+        ("Significance level α", result.settings.alpha),
+        ("Correction", correction_names.get(result.settings.correction_method, result.settings.correction_method)),
+        ("Minimum n / group", result.settings.min_sample_size ~ " / " ~ result.settings.min_group_size),
+        ("Run by", saved.creator_name ~ ", " ~ (saved.created_at|dt)),
+      ]) }}
+    {% endcall %}
+  </div>
+  <div class="col-lg-7">
+    {% for note in result.notes %}{{ alert(note, "warning") }}{% endfor %}
+    {% if not result.notes %}{{ alert("All tests in this run form one correction family; significance is decided on the adjusted p-value.", "info") }}{% endif %}
+  </div>
+</div>
+
+{% if result.charts %}
+<div class="row g-4 mb-4">
+  {% for chart in result.charts %}
+    <div class="{{ 'col-12' if result.charts|length == 1 or chart.chart_type == 'heatmap' else 'col-xl-6' }}">
+      {{ chart_container("chart-" ~ chart.id, chart.title, chart.figure, result.data_source_label, result.n) }}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="mb-4">{{ insights_panel(insights) }}</div>
+
+{% if result.n %}{% include "hr/analysis/_" ~ result.analysis_type ~ ".html" %}{% endif %}
+
+{% if result.tests %}<div class="mb-4">{{ tests_table(result.tests) }}</div>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}
