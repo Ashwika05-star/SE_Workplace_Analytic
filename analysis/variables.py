@@ -100,3 +100,14 @@ def get(name: str) -> Variable:
 
 def label(name: str) -> str:
     return REGISTRY[name].label if name in REGISTRY else name.replace("_", " ").title()
+
+# The live survey asks exactly the five 1–4 items plus overtime, with the same scale labels as the
+# IBM data, so the two sources are comparable (Section 8). Defined in code: not editable.
+SURVEY_QUESTIONS = {
+    "environment_satisfaction": "How satisfied are you with your work environment?",
+    "job_satisfaction": "How satisfied are you with your job?",
+    "relationship_satisfaction": "How satisfied are you with your working relationships?",
+    "work_life_balance": "How would you rate your work-life balance?",
+    "job_involvement": "How involved do you feel in your job?",
+}
+OVERTIME_QUESTION = "Do you regularly work overtime?"

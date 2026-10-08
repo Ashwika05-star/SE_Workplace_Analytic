@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, form_field, alert %}
+{% block title %}Well-being survey{% endblock %}
+{% block content %}
+{{ page_header("Well-being survey " ~ (status.period or ""), "Your answers are only reported to HR as group results.") }}
+<div class="row"><div class="col-lg-8">
+  {% if status.status == "open" %}
+    {% call card() %}
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {% for item in status["items"] %}{{ form_field(form[item.name]) }}{% endfor %}
+        {{ form.submit(class="btn btn-primary") }}
+      </form>
+    {% endcall %}
+  {% else %}{{ alert(status.message, "success" if status.status == "submitted" else "warning") }}{% endif %}
+</div></div>
+{% endblock %}

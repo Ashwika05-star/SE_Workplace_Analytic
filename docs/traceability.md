@@ -121,5 +121,18 @@ All routes `@role_required("hr")`; controller = `AnalysisController`; analysis c
 | Add performance review | `POST /hr/employees/<id>/reviews` | hr/employee_detail.html | `add_performance_review` | `PerformanceReview` (D2) | test_add_performance_review_and_duplicate_period |
 | Feedback inbox | `GET /hr/feedback`, `POST /hr/feedback/<id>/reviewed` | hr/feedback.html | `list_feedback`, `mark_feedback_reviewed` | `EmployeeFeedback` (D2) | test_feedback_inbox_mark_reviewed |
 
+## Phase 7 — Employee module (Sections 8, 11 employee part)
+
+All routes `@role_required("employee")` and use only the logged-in user's own record (no ids in URLs).
+
+| Use case / diagram message | Route (boundary) | Template | Controller method (control) | Model | Tests (tests/test_employee_module.py) |
+|---|---|---|---|---|---|
+| requestSurvey / getSurveyItems | `GET /employee/survey` | employee/survey.html | `SurveyController.request_survey`, `get_survey_items` | `SystemSetting` (`survey_open`, `current_survey_period`), `analysis.variables.SURVEY_QUESTIONS` | test_survey_page_shows_fixed_questions_with_scale_labels, test_survey_closed_when_setting_off, test_employee_who_left_cannot_answer |
+| submitSurvey → validateResponses → storeSurveyResponse → calculateWellbeingScore | `POST /employee/survey` | employee/survey.html | `submit_survey`, `validate_responses`, `store_survey_response`, `calculate_wellbeing_score` | `WellBeingSurvey` (D2, UNIQUE employee+period) | test_submit_survey_stores_response_and_reports_wbi, test_survey_only_once_per_period, test_invalid_or_missing_answers_rejected, test_validate_responses_unit |
+| submitFeedback | `GET/POST /employee/feedback` | employee/feedback.html | `submit_feedback`, `my_feedback` | `EmployeeFeedback` (D2) | test_feedback_submitted_and_visible_to_hr, test_feedback_validation |
+| View own dashboard | `GET /employee/dashboard` | employee/dashboard.html | `DashboardController.employee_dashboard` | `WellBeingSurvey`, `PerformanceReview`, `Visualization` (history chart) | test_dashboard_before_and_after_survey, test_organisation_averages_hidden_below_min_group_size, test_organisation_averages_shown_with_enough_responses, test_dashboard_shows_only_own_data |
+| View performance summary | `GET /employee/performance` | employee/performance.html | `DashboardController.employee_dashboard` | `PerformanceReview` | test_performance_summary |
+| Access control | all `/employee/*` | errors/403.html | `role_required("employee")` | — | test_employee_pages_are_employee_only |
+
 ### Not yet implemented (later phases)
-Employee survey/feedback (7), reports (8).
+Reports (8), hardening (9), REST API (10).

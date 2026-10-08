@@ -11,12 +11,43 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 4 | Analysis engine | Done | 2026-10-08 | `3d68a9a` | 229 passed |
 | 5 | HR analysis pages | Done | 2026-10-08 | `3004df0` | 249 passed |
 | 6 | HR dashboard + employee management | Done | 2026-10-08 | `b73b0ff` | 274 passed |
-| 7 | Employee module | Not started | — | — | — |
+| 7 | Employee module | Done | 2026-10-08 | `ac6eb88` | 298 passed |
 | 8 | Reports | Not started | — | — | — |
 | 9 | Hardening | Not started | — | — | — |
 | 10 | REST API for external frontends | Not started | — | — | — |
 
-**Next phase: 7 — Employee module.**
+**Next phase: 8 — Reports.**
+
+---
+
+## Phase 7 — Employee module
+
+### What was built
+- **`SurveyController`**: `request_survey` (open / submitted / closed / unavailable), `get_survey_items`
+  (five fixed 1–4 questions + overtime, same scale labels as the IBM data), `validate_responses`,
+  `store_survey_response`, `calculate_wellbeing_score`, `submit_survey`, `submit_feedback`, `my_feedback`.
+- **Survey page**: one response per employee per period (form check + database UNIQUE constraint),
+  closed when the admin sets `survey_open` = false, only for employees with status "active".
+- **Feedback page**: category + message (5–2000 characters), own feedback history with status.
+- **Employee dashboard**: profile, survey status for the current period, latest item scores + WBI,
+  organisation averages (only when at least `min_group_size` colleagues answered that period),
+  WBI history chart and table, performance reviews.
+- **My performance page**: latest rating, average rating, number of reviews, review list.
+- Survey questions live in `analysis/variables.py` (`SURVEY_QUESTIONS`, `OVERTIME_QUESTION`).
+- Tests: 24 new in `tests/test_employee_module.py`; 298 total.
+- The work was first committed as WIP (`cf42f30`) when the overnight run hit the usage limit; tests,
+  smoke test and docs were completed in the next session.
+
+### Deviations / decisions
+- **No employee ids in employee URLs**: every employee route reads `current_user`, so one employee
+  cannot request another employee's data at all.
+- **Organisation averages use everyone who answered the latest period the employee answered**
+  (including the employee), and are hidden below `min_group_size`.
+- **Employees who have left cannot answer the survey** even if their account is still active.
+- **Feedback categories** are a fixed list (Workload, Work environment, Management, Career development, Other).
+- **Link to the personal report** is added in Phase 8 (no dummy button now).
+- Smoke test was read-only on the real database, so the demo employee's survey for the current
+  period is still unanswered and available for your own demo.
 
 ---
 

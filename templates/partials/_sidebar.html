@@ -7,6 +7,9 @@
 <ul class="nav nav-pills flex-column gap-1">
   {% if current_user.role == 'employee' %}
     {{ nav_link('employee.dashboard', 'Dashboard') }}
+    {{ nav_link('employee.survey', 'Well-being survey') }}
+    {{ nav_link('employee.performance', 'My performance') }}
+    {{ nav_link('employee.feedback', 'Feedback to HR') }}
   {% elif current_user.role == 'hr' %}
     {{ nav_link('hr.dashboard', 'Dashboard') }}
     {{ nav_link('hr.analysis_index', 'Analysis', 'hr.analysis') }}

@@ -119,7 +119,7 @@
 </div>
 {% elif field.type in ("MultiCheckboxField", "RadioField") %}
 <fieldset class="mb-3">
-  <legend class="form-label fs-6">{{ field.label.text }}</legend>
+  <legend class="form-label fs-6 fw-semibold">{{ field.label.text }}</legend>
   {% for option in field %}
     <div class="form-check">{{ option(class="form-check-input") }} {{ option.label(class="form-check-label") }}</div>
   {% endfor %}
