@@ -199,9 +199,9 @@ work_life_balance, years_at_company, years_in_current_role, years_since_last_pro
 years_with_curr_manager. CHECK constraints on 1–4 scales. UNIQUE(dataset_id, employee_number).
 
 **analysis_results** (`AnalysisResult`): analysis_type CHECK IN
-('wellbeing','performance','attrition','correlation','department'), data_source CHECK IN
+('wellbeing','performance','attrition','correlation','department','question'), data_source CHECK IN
 ('historical','survey'), dataset_id FK NULLABLE, parameters JSON (filters, alpha, correction),
-results JSON, insights JSON, sample_size, created_by FK, created_at.
+results JSON, insights JSON, sample_size, fingerprint (SHA-256, Phase 11), created_by FK, created_at.
 
 **reports** (`Report`): report_type CHECK IN ('hr_analysis','employee_personal'),
 analysis_result_id FK NULLABLE, employee_id FK NULLABLE, file_path, generated_by FK, created_at.
@@ -437,6 +437,31 @@ employee cannot access another employee's report; backup/restore round trip.
    Same role rules as HTML routes. CORS only for origins listed in config. Document every
    endpoint in `docs/api.md` with request/response examples. Tests for auth, role blocking,
    and at least one endpoint per module. The Bootstrap UI remains the primary UI.
+11. **Distinctive features** — all built on the existing analysis engine, controllers returning
+   plain data, components.html macros and the theme block. No AI/ML; association language only.
+   - *Research Question Wizard* (HR): 10–12 predefined plain-English questions (well-being →
+     attrition, well-being → performance, department differences, overtime). Each shows a
+     step-by-step panel: variables and measurement levels, the test chosen and why (select_test),
+     the result (statistic, adjusted p, effect size + label, n), a plain-language answer and a
+     "What this does not mean" line (no causation; limited-variance note for performance). Source +
+     filters selectable; saved as `analysis_type = 'question'` (CHECK constraint extended through a
+     migration-safe table rebuild).
+   - *Benchmark Comparison* (HR): for a survey period, each of the five items and overtime compared
+     between live survey data and the active IBM dataset — side-by-side distributions, Mann-Whitney U
+     (chi-square for overtime) with effect size, BH across the six tests. Labelled as a comparison of
+     two separate samples (never merged); min_sample_size / min_group_size respected.
+   - *Well-being Hotspot Map* (HR): departments × six factors heatmap of % low ratings (1–2; % Yes for
+     overtime), cells with n < min_group_size hidden, column links to the attrition result for the
+     factor and the IBM attrition-rate contrast as a descriptive note. Labelled "descriptive — not a
+     prediction".
+   - *Reproducibility Certificate*: every AnalysisResult stores a SHA-256 fingerprint of its inputs
+     (dataset id + row count + cleaning log, source, survey period, filters, alpha, correction method,
+     analysis type, code version from `git describe`), shown short on result pages and in PDFs; a
+     "Reproduce" button re-runs with the stored parameters and reports "Reproduced exactly" or the
+     differing values.
+   - *Methodology & Help* (all logged-in users; HR sees the full version): dataset description, how
+     sources are kept separate, each test in simple language, glossary; "?" links next to statistics.
+   New API endpoints in /api/v1 and docs/api.md; tests for every feature.
 
 ## 16. DEMO ACCOUNTS (created by `seed.py`; change before any real use)
 

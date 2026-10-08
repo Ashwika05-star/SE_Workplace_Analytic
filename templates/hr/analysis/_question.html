@@ -1,0 +1,38 @@
+{% from "partials/components.html" import card, data_table, alert, stat_badge, help_link %}
+{% from "hr/analysis/_macros.html" import tests_table %}
+{% set m = result.metrics %}
+<div class="mb-4">
+{% call card("Step by step") %}
+  <h2 class="h6"><span class="step-number">1</span>The question</h2>
+  <p>{{ result.question.text }}</p>
+
+  <h2 class="h6 mt-4"><span class="step-number">2</span>Variables involved</h2>
+  {% call data_table(["Variable", "Measurement level", "Role"], compact=True) %}
+    {% for v in m.variables %}<tr><td class="fw-semibold">{{ v.label }}</td><td>{{ v.level_text }}</td><td>{{ v.role_text }}</td></tr>{% endfor %}
+  {% endcall %}
+
+  <h2 class="h6 mt-4"><span class="step-number">3</span>Test chosen and why</h2>
+  {% if result.tests %}
+    <ul class="mb-0">{% for t in result.tests %}<li><strong>{{ t.test_label }}</strong> — {{ t.reason }}</li>{% endfor %}</ul>
+  {% else %}<p class="text-muted mb-0">No test was run (see the notes above).</p>{% endif %}
+
+  <h2 class="h6 mt-4"><span class="step-number">4</span>Result</h2>
+  {% if result.tests %}{{ tests_table(result.tests, "Test results (this question is its own correction family)") }}
+  {% else %}<p class="text-muted mb-0">No test result.</p>{% endif %}
+
+  <h2 class="h6 mt-4"><span class="step-number">5</span>Plain-language answer</h2>
+  {{ alert(result.answer, "info") }}
+
+  <h2 class="h6 mt-4"><span class="step-number">6</span>What this does not mean</h2>
+  {{ alert(result.what_this_does_not_mean, "warning") }}
+  <p class="insight-note mb-0">{{ insights[-1] }}</p>
+{% endcall %}
+</div>
+{% if m.groups %}
+<div class="mb-4">
+{% call data_table([result.question.x_label, ("n", "numeric"), (m.outcome_measure, "numeric")], title="Outcome by group", compact=True) %}
+  {% for g in m.groups %}<tr><td>{{ g.label }}</td><td class="table-numeric">{{ g.n }}</td>
+    <td class="table-numeric">{{ stat_badge("insufficient responses", "neutral") if g.hidden else (g.outcome|num ~ ("%" if m.outcome_measure.startswith("%") else "")) }}</td></tr>{% endfor %}
+{% endcall %}
+</div>
+{% endif %}

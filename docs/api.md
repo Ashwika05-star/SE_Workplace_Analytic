@@ -196,6 +196,42 @@ Chart `figure` objects are Plotly JSON and can be drawn directly with `Plotly.ne
 curl -H "Authorization: Bearer $TOKEN" -o report.pdf http://127.0.0.1:5001/api/v1/reports/1/download
 ```
 
+## Phase 11 — distinctive features
+
+| Method | Path | Role | Body / query | Response |
+|---|---|---|---|---|
+| GET | `/questions` | HR | — | `{"questions": [{"id", "theme", "text", "x", "y", "x_label", "y_label"}, ...]}` (12) |
+| POST | `/questions/<id>` | HR | `source`, optional `filters`, `survey_period` | 201 envelope; `data` = saved result (`analysis_type: "question"`), `results.question`, `results.answer`, `results.what_this_does_not_mean`, `results.tests`, `fingerprint` |
+| GET | `/benchmark` | HR | `?survey_period=2026-Q4` | `{"n_survey", "n_historical", "notes", "factors": [{"name", "label", "survey", "historical", "survey_mean", "historical_mean"}], "tests", "charts", "insights", "inferential"}` — two separate samples, never merged |
+| GET | `/hotspots` | HR | `?source=historical|survey&survey_period=` | `{"factors", "rows": [{"department", "n", "cells": [{"factor", "n", "percent", "hidden"}]}], "figure", "contrast", "attrition_result_id", "label": "Descriptive — not a prediction."}` |
+| POST | `/analyses/<id>/reproduce` | HR | — | envelope; `data` = `{"exact", "fingerprint_saved", "fingerprint_now", "fingerprint_match", "input_differences", "values_compared", "difference_count", "differences"}` |
+| GET | `/methodology` | all | — | `{"full", "dataset", "survey", "settings", "tests", "glossary"}` (`full` is true for HR) |
+
+```http
+POST /api/v1/questions/q06
+Authorization: Bearer <hr token>
+{"source": "historical"}
+```
+```json
+201 Created
+{"success": true, "message": "Research question complete (n = 1470). Results saved.",
+ "data": {"id": 14, "analysis_type": "question", "fingerprint": "3f1c…", "fingerprint_short": "3f1c9a0d52be",
+          "parameters": {"question_id": "q06", "alpha": 0.05, "correction_method": "benjamini_hochberg", "...": "..."},
+          "results": {"question": {"id": "q06", "text": "Is working overtime associated with leaving the organisation?"},
+                      "answer": "Yes, in this data. OverTime showed a small positive association with Attrition (…)",
+                      "what_this_does_not_mean": "This is an association in the selected data only. …",
+                      "tests": ["..."]}}}
+```
+```http
+POST /api/v1/analyses/14/reproduce
+```
+```json
+200 OK
+{"success": true, "message": "Reproduced exactly: same inputs, same fingerprint and identical results.",
+ "data": {"exact": true, "fingerprint_match": true, "values_compared": 120, "difference_count": 0, "differences": [],
+          "input_differences": [], "fingerprint_saved": "3f1c…", "fingerprint_now": "3f1c…", "result_id": 14}}
+```
+
 ## Role summary
 
 | Area | Employee | HR | Admin |
@@ -204,5 +240,7 @@ curl -H "Authorization: Bearer $TOKEN" -o report.pdf http://127.0.0.1:5001/api/v
 | `/employees*`, `GET /feedback`, `/datasets*`, `/analyses*`, `/dashboards/hr` | 403 | ✓ | 403 |
 | `/surveys*`, `POST /feedback`, `/dashboards/employee` | ✓ | 403 | 403 |
 | `/reports*` | own personal reports | HR analysis reports | 403 |
+| `/questions*`, `/benchmark`, `/hotspots`, `/analyses/<id>/reproduce` | 403 | ✓ | 403 |
+| `/methodology` | basic | full | basic |
 
 Admin functions (users, settings, backup) are web-UI only.

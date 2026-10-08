@@ -29,9 +29,10 @@ from controllers.authentication_controller import AuthenticationController
 from controllers.dashboard_controller import DashboardController
 from controllers.dataset_controller import DatasetController
 from controllers.employee_controller import EmployeeController
+from controllers.help_controller import HelpController
 from controllers.report_controller import ReportController
 from controllers.survey_controller import SurveyController
-from models import ROLE_EMPLOYEE, ROLE_HR
+from models import ROLE_ADMIN, ROLE_EMPLOYEE, ROLE_HR
 
 api_bp = Blueprint("api", __name__)
 csrf.exempt(api_bp)  # CSRF is checked below, only for session-cookie requests
@@ -342,3 +343,45 @@ def reports_download(report_id: int):
                       404 if problem == "not_found" else 403)
     return send_file(path, mimetype="application/pdf", as_attachment=True, download_name=path.name)
 
+
+
+# ------------------------------------------------ Phase 11: distinctive features
+@api_bp.route("/questions")
+@api_roles(ROLE_HR)
+def questions_list():
+    return jsonify({"questions": AnalysisController().list_questions()})
+
+
+@api_bp.route("/questions/<question_id>", methods=["POST"])
+@api_roles(ROLE_HR)
+def questions_ask(question_id: str):
+    body = _json()
+    result = AnalysisController().ask_research_question(question_id, body.get("source", "historical"),
+                                                        body.get("filters") or {}, g.api_user["id"],
+                                                        survey_period=body.get("survey_period"))
+    return _from_result(result, 201)
+
+
+@api_bp.route("/benchmark")
+@api_roles(ROLE_HR)
+def benchmark():
+    return jsonify(AnalysisController().compare_with_benchmark(request.args.get("survey_period")))
+
+
+@api_bp.route("/hotspots")
+@api_roles(ROLE_HR)
+def hotspots():
+    return jsonify(AnalysisController().wellbeing_hotspots(request.args.get("source", "historical"),
+                                                           request.args.get("survey_period")))
+
+
+@api_bp.route("/analyses/<int:result_id>/reproduce", methods=["POST"])
+@api_roles(ROLE_HR)
+def analyses_reproduce(result_id: int):
+    return _from_result(AnalysisController().reproduce_analysis(result_id))
+
+
+@api_bp.route("/methodology")
+@api_roles(ROLE_EMPLOYEE, ROLE_HR, ROLE_ADMIN)
+def methodology():
+    return jsonify(HelpController().view_methodology(g.api_user["role"]))

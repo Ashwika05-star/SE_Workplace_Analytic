@@ -16,7 +16,12 @@ from typing import Optional
 import pandas as pd
 
 from analysis import ANALYSIS_CLASSES
+from analysis.base import SOURCE_LABELS
+from analysis.benchmark import compare_with_benchmark as benchmark_comparison
 from analysis.filters import apply_filters, clean_filters
+from analysis.fingerprint import compare_inputs, compare_results, compute_fingerprint, fingerprint_inputs
+from analysis.hotspots import benchmark_attrition_contrast, hotspot_map
+from analysis.questions import QUESTIONS_BY_ID, QuestionAnalysis, list_questions
 from app_core.extensions import db
 from models import (
     AnalysisResult,
@@ -29,10 +34,14 @@ from models import (
     WellBeingSurvey,
 )
 from models.survey import WELLBEING_ITEMS
+from utils.version import code_version
 
 from .result import ActionResult
 
 DATA_SOURCES = ("historical", "survey")
+# Every analysis type that can be saved. The research question type is run through the wizard,
+# so it is not on the normal analysis menu (ANALYSIS_CLASSES).
+ALL_ANALYSES = {**ANALYSIS_CLASSES, "question": QuestionAnalysis}
 RECORD_COLUMNS = [c.name for c in EmployeeRecord.__table__.columns if c.name not in ("id", "dataset_id")]
 
 
@@ -49,13 +58,15 @@ def analysis_settings() -> dict:
 class AnalysisController:
     # ------------------------------------------------------------- 4.2 prepare
     def prepare_analysis_data(self, source: str, filters: Optional[dict] = None,
-                              survey_period: Optional[str] = None) -> tuple[pd.DataFrame, dict]:
+                              survey_period: Optional[str] = None,
+                              dataset_id: Optional[int] = None) -> tuple[pd.DataFrame, dict]:
         """Load one data source into a DataFrame (snake_case columns, 0/1 for binaries) and
-        apply the optional filters. Returns (df, meta) where meta describes what was used."""
+        apply the optional filters. Returns (df, meta) where meta describes what was used.
+        `dataset_id` selects a specific stored dataset (used by Reproduce); default = the active one."""
         if source not in DATA_SOURCES:
             raise ValueError(f"Unknown data source: {source}")
         if source == "historical":
-            df, meta = self._historical_frame()
+            df, meta = self._historical_frame(dataset_id)
         else:
             df, meta = self._survey_frame(survey_period)
         meta["rows_before_filters"] = int(len(df))
@@ -64,8 +75,9 @@ class AnalysisController:
         meta["filter_notes"] = notes
         return df.reset_index(drop=True), meta
 
-    def _historical_frame(self) -> tuple[pd.DataFrame, dict]:
-        dataset = db.session.scalar(db.select(EmployeeDataset).filter_by(is_active=True))
+    def _historical_frame(self, dataset_id: Optional[int] = None) -> tuple[pd.DataFrame, dict]:
+        dataset = (db.session.get(EmployeeDataset, dataset_id) if dataset_id is not None
+                   else db.session.scalar(db.select(EmployeeDataset).filter_by(is_active=True)))
         if dataset is None:
             return pd.DataFrame(columns=RECORD_COLUMNS), {"source": "historical", "dataset_id": None,
                                                          "dataset_name": None}
@@ -114,19 +126,26 @@ class AnalysisController:
     # ----------------------------------------------------------- 4.1 start
     def start_analysis(self, analysis_type: str, source: str, filters: Optional[dict], created_by: int,
                        survey_period: Optional[str] = None, save: bool = True,
-                       stratify_factor: Optional[str] = None) -> ActionResult:
-        """Run one analysis on one data source and (by default) save it to analysis_results (D4)."""
-        if analysis_type not in ANALYSIS_CLASSES:
+                       stratify_factor: Optional[str] = None, question_id: Optional[str] = None,
+                       settings_override: Optional[dict] = None, dataset_id: Optional[int] = None) -> ActionResult:
+        """Run one analysis on one data source and (by default) save it to analysis_results (D4).
+        `settings_override` and `dataset_id` are used by Reproduce to repeat a run exactly."""
+        if analysis_type not in ALL_ANALYSES:
             return ActionResult(False, f"Unknown analysis type: {analysis_type}")
+        if analysis_type == "question" and question_id not in QUESTIONS_BY_ID:
+            return ActionResult(False, f"Unknown research question: {question_id}")
         if source not in DATA_SOURCES:
             return ActionResult(False, f"Unknown data source: {source}")
-        df, meta = self.prepare_analysis_data(source, filters, survey_period)
+        df, meta = self.prepare_analysis_data(source, filters, survey_period, dataset_id)
         if source == "historical" and meta["dataset_id"] is None:
-            return ActionResult(False, "No active dataset. Import a dataset and set it as active first.")
-        settings = dict(analysis_settings(), data_source=source)
+            return ActionResult(False, "No active dataset. Import a dataset and set it as active first."
+                                if dataset_id is None else "The dataset used by this result no longer exists.")
+        settings = dict(settings_override or analysis_settings(), data_source=source)
         if stratify_factor and analysis_type == "attrition":  # unknown factors are reported by the analysis
             settings["stratify_factor"] = stratify_factor
-        result = ANALYSIS_CLASSES[analysis_type]().run(df, settings)
+        if analysis_type == "question":
+            settings["question_id"] = question_id
+        result = ALL_ANALYSES[analysis_type]().run(df, settings)
         result["notes"] = meta["filter_notes"] + result["notes"]
         result["meta"] = meta
         if not save:
@@ -135,29 +154,125 @@ class AnalysisController:
         return ActionResult(True, f"{result['title']} complete (n = {result['n']}). Results saved.", saved)
 
     # ------------------------------------------------------------ 4.5 save
+    def _parameters(self, result: dict, meta: dict) -> dict:
+        return {"filters": meta["filters"], "alpha": result["settings"]["alpha"],
+                "correction_method": result["settings"]["correction_method"],
+                "min_sample_size": result["settings"]["min_sample_size"],
+                "min_group_size": result["settings"]["min_group_size"],
+                "survey_period": meta.get("survey_period"),
+                "stratify_factor": (result.get("stratified") or {}).get("factor"),
+                "question_id": (result.get("question") or {}).get("id"),
+                "code_version": code_version()}
+
+    def _fingerprint_inputs(self, analysis_type: str, source: str, dataset_id: Optional[int],
+                            parameters: dict) -> dict:
+        dataset = None
+        if dataset_id is not None:
+            record = db.session.get(EmployeeDataset, dataset_id)
+            if record is not None:
+                rows = db.session.scalar(db.select(db.func.count(EmployeeRecord.id)).filter_by(dataset_id=dataset_id))
+                dataset = {"id": dataset_id, "row_count": rows, "cleaning_log": record.cleaning_log}
+        return fingerprint_inputs(analysis_type, source, dataset, parameters, parameters.get("code_version") or code_version())
+
     def save_analysis_result(self, result: dict, meta: dict, created_by: int) -> dict:
-        parameters = {"filters": meta["filters"], "alpha": result["settings"]["alpha"],
-                      "correction_method": result["settings"]["correction_method"],
-                      "min_sample_size": result["settings"]["min_sample_size"],
-                      "min_group_size": result["settings"]["min_group_size"],
-                      "survey_period": meta.get("survey_period"),
-                      "stratify_factor": (result.get("stratified") or {}).get("factor")}
+        """Save the run (D4) with its reproducibility fingerprint: a SHA-256 of every input that
+        determines the result, so anyone can later check that the same inputs give the same numbers."""
+        parameters = self._parameters(result, meta)
+        inputs = self._fingerprint_inputs(result["analysis_type"], meta["source"], meta.get("dataset_id"), parameters)
+        parameters["fingerprint_inputs"] = inputs
         insights = result.pop("insights")
         record = AnalysisResult(analysis_type=result["analysis_type"], data_source=meta["source"],
                                 dataset_id=meta.get("dataset_id"), parameters=parameters, results=result,
-                                insights=insights, sample_size=result["n"], created_by=created_by)
+                                insights=insights, sample_size=result["n"], fingerprint=compute_fingerprint(inputs),
+                                created_by=created_by)
         db.session.add(record)
         db.session.commit()
         return record.to_dict()
+
+    # ------------------------------------------------------------ reproduce
+    def reproduce_analysis(self, result_id: int) -> ActionResult:
+        """Re-run a saved analysis with its stored parameters (same dataset, source, period,
+        filters and statistical settings) without saving, then compare every value."""
+        record = db.session.get(AnalysisResult, result_id)
+        if record is None:
+            return ActionResult(False, "Analysis result not found.")
+        params = record.parameters or {}
+        stored_settings = {k: params.get(k) for k in ("alpha", "correction_method", "min_sample_size", "min_group_size")}
+        if None in stored_settings.values():
+            stored_settings = analysis_settings()
+        rerun = self.start_analysis(record.analysis_type, record.data_source, params.get("filters") or {}, 0,
+                                    survey_period=params.get("survey_period"), save=False,
+                                    stratify_factor=params.get("stratify_factor"), question_id=params.get("question_id"),
+                                    settings_override=stored_settings, dataset_id=record.dataset_id)
+        if not rerun.success:
+            return ActionResult(False, f"Could not reproduce: {rerun.message}")
+        new_result = rerun.data
+        new_insights = new_result.pop("insights")
+        now_params = dict(params, code_version=code_version())
+        now_inputs = self._fingerprint_inputs(record.analysis_type, record.data_source, record.dataset_id, now_params)
+        now_fingerprint = compute_fingerprint(now_inputs)
+        values = compare_results({"results": record.results, "insights": record.insights},
+                                 {"results": new_result, "insights": new_insights})
+        inputs_diff = compare_inputs(params.get("fingerprint_inputs"), now_inputs)
+        exact = values["difference_count"] == 0
+        if exact and record.fingerprint == now_fingerprint:
+            message = "Reproduced exactly: same inputs, same fingerprint and identical results."
+        elif exact:
+            message = ("Results reproduced exactly (every value identical); the fingerprint differs because these "
+                       "inputs changed: " + ", ".join(d["input"] for d in inputs_diff) + ".")
+        else:
+            message = f"Not reproduced exactly: {values['difference_count']} value(s) differ from the saved result."
+        return ActionResult(True, message, {
+            "result_id": record.id, "exact": exact, "fingerprint_saved": record.fingerprint,
+            "fingerprint_now": now_fingerprint, "fingerprint_match": record.fingerprint == now_fingerprint,
+            "input_differences": inputs_diff, "values_compared": values["compared"],
+            "difference_count": values["difference_count"], "differences": values["differences"]})
+
+    # -------------------------------------------------- research questions
+    def list_questions(self) -> list:
+        return list_questions()
+
+    def ask_research_question(self, question_id: str, source: str, filters: Optional[dict], created_by: int,
+                              survey_period: Optional[str] = None) -> ActionResult:
+        """Research Question Wizard: answer one predefined question and save it (type 'question')."""
+        return self.start_analysis("question", source, filters, created_by, survey_period=survey_period,
+                                   question_id=question_id)
+
+    # ----------------------------------------------------- benchmark/hotspots
+    def compare_with_benchmark(self, survey_period: Optional[str] = None) -> dict:
+        """Live survey (one period) vs the active IBM dataset, item by item. Two separate samples."""
+        survey, survey_meta = self.prepare_analysis_data("survey", {}, survey_period)
+        historical, hist_meta = self.prepare_analysis_data("historical", {})
+        result = benchmark_comparison(survey, historical, analysis_settings())
+        result.update(survey_period=survey_meta["survey_period"], dataset_name=hist_meta.get("dataset_name"),
+                      has_dataset=hist_meta["dataset_id"] is not None)
+        return result
+
+    def wellbeing_hotspots(self, source: str = "historical", survey_period: Optional[str] = None) -> dict:
+        """Departments × six well-being factors (% low ratings), plus links to the latest saved
+        attrition result and the IBM attrition-rate contrast for each factor. Descriptive only."""
+        source = source if source in DATA_SOURCES else "historical"
+        df, meta = self.prepare_analysis_data(source, {}, survey_period)
+        data = hotspot_map(df, analysis_settings()["min_group_size"], SOURCE_LABELS[source])
+        historical, hist_meta = self.prepare_analysis_data("historical", {})
+        data.update(source=source, survey_period=meta.get("survey_period"), dataset_name=meta.get("dataset_name"),
+                    contrast=benchmark_attrition_contrast(historical),
+                    empty=source == "historical" and meta["dataset_id"] is None)
+        latest = db.session.scalar(db.select(AnalysisResult).filter_by(analysis_type="attrition", data_source=source)
+                                   .order_by(AnalysisResult.created_at.desc()))
+        data["attrition_result_id"] = latest.id if latest else None
+        return data
 
     # ------------------------------------------------------------- queries
     def get_result(self, result_id: int) -> Optional[dict]:
         record = db.session.get(AnalysisResult, result_id)
         return record.to_dict() if record else None
 
-    def list_results(self, limit: int = 50) -> list:
-        records = db.session.scalars(db.select(AnalysisResult).order_by(AnalysisResult.created_at.desc())
-                                     .limit(limit)).all()
+    def list_results(self, limit: int = 50, analysis_type: Optional[str] = None) -> list:
+        query = db.select(AnalysisResult).order_by(AnalysisResult.created_at.desc())
+        if analysis_type:
+            query = query.filter_by(analysis_type=analysis_type)
+        records = db.session.scalars(query.limit(limit)).all()
         return [r.to_dict(include_results=False) for r in records]
 
     def filter_options(self) -> dict:

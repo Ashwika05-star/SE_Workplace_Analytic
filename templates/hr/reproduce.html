@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, alert, definition_list, data_table, help_link %}
+{% block title %}Reproduce result #{{ r.result_id }}{% endblock %}
+{% block content %}
+{% call page_header("Reproduce result #" ~ r.result_id, "The analysis was re-run with its stored parameters (same dataset, source, period, filters and statistical settings). Nothing was saved.") %}
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.analysis_result', result_id=r.result_id) }}">Back to the result</a>
+{% endcall %}
+{{ alert(message, "success" if r.exact else "warning") }}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    {% call card("Fingerprints") %}
+      {{ definition_list([
+        ("Saved", r.fingerprint_saved or "not recorded"),
+        ("Now", r.fingerprint_now),
+        ("Match", "yes" if r.fingerprint_match else "no"),
+        ("Values compared", r.values_compared),
+        ("Values that differ", r.difference_count),
+      ]) }}
+      <p class="small-text text-muted mt-2 mb-0">What is a fingerprint? {{ help_link("fingerprint") }}</p>
+    {% endcall %}
+  </div>
+  <div class="col-lg-6">
+    {% call data_table(["Input", "Saved", "Now"], title="Inputs that changed", compact=True, is_empty=not r.input_differences, empty_message="All fingerprint inputs are identical.") %}
+      {% for d in r.input_differences %}<tr><td><code>{{ d.input }}</code></td><td class="small-text">{{ d.saved }}</td><td class="small-text">{{ d.now }}</td></tr>{% endfor %}
+    {% endcall %}
+  </div>
+</div>
+{% call data_table(["Value", "Saved", "Re-run"], title="Values that differ" ~ (" (first 100)" if r.difference_count > 100 else ""), compact=True, is_empty=not r.differences, empty_message="Every value is identical.") %}
+  {% for d in r.differences %}<tr><td><code>{{ d.path }}</code></td><td class="small-text">{{ d.saved }}</td><td class="small-text">{{ d.now }}</td></tr>{% endfor %}
+{% endcall %}
+{% endblock %}

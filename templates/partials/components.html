@@ -54,9 +54,12 @@
 </div>
 {% endmacro %}
 
+{# "?" link to a glossary entry on the Methodology & Help page; the hover text is the definition. #}
+{% macro help_link(term_id) %}{% if glossary_terms and term_id in glossary_terms %}<a class="help-link" href="{{ url_for('help.methodology') }}#term-{{ term_id }}" title="{{ glossary_terms[term_id][0] }}: {{ glossary_terms[term_id][1] }}" aria-label="What is {{ glossary_terms[term_id][0] }}?">?</a>{% endif %}{% endmacro %}
+
 {#
   Table inside a card. headers: list of labels, or (label, "numeric") pairs for right-aligned
-  number columns. Rows come from {% call data_table(...) %}<tr>...</tr>{% endcall %}.
+  number columns; an optional third element names a glossary entry for a "?" link. Rows come from {% call data_table(...) %}<tr>...</tr>{% endcall %}.
   When is_empty is true the empty_state is shown instead of rows.
 #}
 {% macro data_table(headers, is_empty=False, empty_message="No records yet.", title=None, compact=False) %}
@@ -67,7 +70,7 @@
       <thead class="table-light"><tr>
         {% for header in headers %}
           {% if header is string %}<th>{{ header }}</th>
-          {% else %}<th class="{{ 'table-numeric' if header[1] == 'numeric' else 'text-end' if header[1] == 'end' else '' }}">{{ header[0] }}</th>{% endif %}
+          {% else %}<th class="{{ 'table-numeric' if header[1] == 'numeric' else 'text-end' if header[1] == 'end' else '' }}">{{ header[0] }}{% if header|length > 2 %} {{ help_link(header[2]) }}{% endif %}</th>{% endif %}
         {% endfor %}
       </tr></thead>
       <tbody>

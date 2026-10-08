@@ -75,7 +75,13 @@ Research analyses use the IBM HR Analytics dataset (synthetic benchmark data, 14
 7. **Employee** — log in as `employee`: *Well-being survey* (one per period), *My performance*,
    *Feedback to HR*, and *Download my personal report (PDF)* on the dashboard. Organisation averages appear
    only when at least 5 colleagues have answered (privacy).
-8. **Admin** — log in as `admin`: *Users* (create HR/admin accounts, deactivate, reset passwords),
+8. **Distinctive features (HR)** — *Research questions*: pick one of 12 plain-English questions and get a
+   step-by-step answer (variables, test and why, result, plain-language answer, "what this does not mean").
+   *Benchmark comparison*: live survey vs the IBM benchmark, item by item (two separate samples).
+   *Well-being hotspots*: departments × six factors heatmap of low ratings (descriptive, not a prediction).
+   Every result page shows a reproducibility *fingerprint* and a *Reproduce* button. *Methodology & help* (all roles)
+   explains the data, the tests and a glossary; "?" icons next to statistics link to it.
+9. **Admin** — log in as `admin`: *Users* (create HR/admin accounts, deactivate, reset passwords),
    *Departments*, *Settings* (α, correction method, minimum sizes, survey open/closed, survey period),
    *Backup & restore* (with automatic safety backup), *Repository* (datasets, table counts, integrity check).
 

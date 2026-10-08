@@ -1,11 +1,15 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, alert, insights_panel, chart_container, definition_list, post_button %}
+{% from "partials/components.html" import page_header, card, alert, insights_panel, chart_container, definition_list, post_button, help_link %}
 {% from "hr/analysis/_macros.html" import tests_table %}
 {% block title %}{{ result.title }}{% endblock %}
 {% block content %}
-{% call page_header(result.title ~ " — result #" ~ saved.id, result.data_source_label) %}
+{% call page_header((result.title if saved.analysis_type != "question" else "Research question") ~ " — result #" ~ saved.id, result.data_source_label) %}
   {{ post_button(url_for('hr.analysis_report', result_id=saved.id), "Generate report (PDF)", confirm_form, "primary") }}
+  {% if saved.analysis_type == "question" %}
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.question_ask', question_id=result.question.id) }}">Ask again</a>
+  {% else %}
   <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.analysis_run', analysis_type=result.analysis_type) }}">Run again</a>
+  {% endif %}
   <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_results') }}">All results</a>
 {% endcall %}
 
@@ -23,6 +27,11 @@
         ("Minimum n / group", result.settings.min_sample_size ~ " / " ~ result.settings.min_group_size),
         ("Run by", saved.creator_name ~ ", " ~ (saved.created_at|dt)),
       ]) }}
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <span class="small-text">Fingerprint {{ help_link("fingerprint") }}
+          <code title="{{ saved.fingerprint or 'not recorded (result saved before Phase 11)' }}">{{ saved.fingerprint_short or "not recorded" }}</code></span>
+        {{ post_button(url_for('hr.analysis_reproduce', result_id=saved.id), "Reproduce", confirm_form, "outline-secondary") }}
+      </div>
     {% endcall %}
   </div>
   <div class="col-lg-7">
@@ -30,6 +39,8 @@
     {% if not result.notes %}{{ alert("All tests in this run form one correction family; significance is decided on the adjusted p-value.", "info") }}{% endif %}
   </div>
 </div>
+
+{% if saved.analysis_type == "question" %}{% include "hr/analysis/_question.html" %}{% endif %}
 
 {% if result.charts %}
 <div class="row g-4 mb-4">
@@ -41,11 +52,13 @@
 </div>
 {% endif %}
 
+{% if saved.analysis_type != "question" %}
 <div class="mb-4">{{ insights_panel(insights) }}</div>
 
 {% if result.n %}{% include "hr/analysis/_" ~ result.analysis_type ~ ".html" %}{% endif %}
+{% endif %}
 
-{% if result.tests %}<div class="mb-4">{{ tests_table(result.tests) }}</div>{% endif %}
+{% if result.tests and saved.analysis_type != "question" %}<div class="mb-4">{{ tests_table(result.tests) }}</div>{% endif %}
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>

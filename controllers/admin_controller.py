@@ -356,6 +356,9 @@ class AdminController:
                 db.session.add(BackupRecord(**item))
         db.session.commit()
         SystemSetting.ensure_defaults()  # an older backup may predate a newer setting
+        from app_core.migrations import upgrade_schema
+
+        upgrade_schema(db.engine)  # an older backup may predate a newer table layout
         return ActionResult(True, f"Database restored from {source_path.name}. "
                                   f"Safety backup of the previous data: {Path(safety_path).name}")
 

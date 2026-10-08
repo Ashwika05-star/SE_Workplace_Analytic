@@ -10,7 +10,7 @@
   <div class="col-xl-6">
     {% call data_table(["Factor", "Level", ("n", "numeric"), ("Left", "numeric"), ("Attrition rate", "numeric")], title="Attrition rate by level", compact=True) %}
       {% for row in result.metrics.rates_by_level %}{% for lv in row.levels %}
-        <tr><td>{{ row.label if loop.first else "" }}</td><td>{{ lv.label }}</td><td class="table-numeric">{{ lv.n }}</td>
+        <tr{% if loop.first %} id="factor-{{ row.variable }}"{% endif %}><td>{{ row.label if loop.first else "" }}</td><td>{{ lv.label }}</td><td class="table-numeric">{{ lv.n }}</td>
           <td class="table-numeric">{{ lv.left if not lv.hidden else "—" }}</td>
           <td class="table-numeric">{{ (lv.rate|num(1) ~ "%") if not lv.hidden else stat_badge("insufficient responses", "neutral") }}</td></tr>
       {% endfor %}{% endfor %}

@@ -171,5 +171,19 @@ code { font-family: var(--font-family-mono); color: var(--color-primary); }
 
 .border-accent-warning { border-color: var(--color-warning); }
 .error-code { font-size: var(--font-size-display); font-weight: var(--font-weight-strong); color: var(--color-text-muted); }
+.help-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.1em; height: 1.1em; border-radius: 50%;
+  background: var(--color-info-soft); color: var(--color-info);
+  font-size: var(--font-size-small); font-weight: var(--font-weight-strong); text-decoration: none;
+  vertical-align: text-top;
+}
+.help-link:hover { background: var(--color-info); color: var(--color-primary-contrast); }
+.step-number {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.8em; height: 1.8em;
+  border-radius: 50%; background: var(--color-primary); color: var(--color-primary-contrast);
+  font-weight: var(--font-weight-strong); margin-right: var(--space-2);
+}
+.glossary-term:target { background: var(--color-warning-soft); }
 .table-numeric { text-align: right; font-variant-numeric: tabular-nums; }
 .small-text { font-size: var(--font-size-small); }

@@ -2,7 +2,7 @@
 
 {# Full test results: test, reason, statistic, raw p, adjusted p, effect size, label, significance. #}
 {% macro tests_table(tests, title="Statistical tests") %}
-{% call data_table(["Variables", "Test (and why)", "Statistic", ("Raw p", "numeric"), ("Adjusted p", "numeric"), "Effect size", "Significant", ("n", "numeric")], title=title) %}
+{% call data_table(["Variables", "Test (and why)", "Statistic", ("Raw p", "numeric", "p-value"), ("Adjusted p", "numeric", "adjusted-p"), ("Effect size", "", "effect-size"), "Significant", ("n", "numeric")], title=title) %}
   {% for t in tests %}
     <tr>
       <td class="fw-semibold">{{ t.x_label }} × {{ t.y_label }}</td>
@@ -42,7 +42,7 @@
 <div class="row g-4 mb-4">
   {% for key, title in [("wellbeing", "Well-being factors (five survey items and OverTime)"), ("context", "Context variables")] %}
     <div class="col-xl-6">
-    {% call data_table(["Rank", "Factor", "|Effect size|", "Label", ("Adjusted p", "numeric"), "Significant"],
+    {% call data_table(["Rank", "Factor", ("|Effect size|", "", "effect-size"), "Label", ("Adjusted p", "numeric", "adjusted-p"), "Significant"],
                        title="Ranked by absolute effect size with " ~ outcome_label ~ ": " ~ title,
                        compact=True, is_empty=not rankings[key], empty_message="No tested factors in this group.") %}
       {% for r in rankings[key] %}

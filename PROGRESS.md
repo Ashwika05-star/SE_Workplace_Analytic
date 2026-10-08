@@ -15,8 +15,70 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 8 | Reports | Done | 2026-10-08 | `f4772ab` | 312 passed |
 | 9 | Hardening | Done | 2026-10-08 | `6b2df09` | 334 passed |
 | 10 | REST API for external frontends | Done | 2026-10-08 | `06c0cde` | 358 passed |
+| 11 | Distinctive features | Done | 2026-10-09 | `be2c2f8` | 408 passed |
 
-**All ten phases are complete.** See MORNING_REPORT.md for the summary and verification checklist.
+**All eleven phases are complete.** See MORNING_REPORT.md for the Phase 1–10 summary and the Phase 11 section below.
+
+---
+
+## Phase 11 — Distinctive features (2026-10-09)
+
+### What was built
+1. **Research Question Wizard** (`/hr/questions`): 12 predefined plain-English questions in four themes
+   (well-being → attrition, well-being → performance, department differences, overtime). `QuestionAnalysis`
+   (an `Analysis` subclass, saved as `analysis_type = 'question'`) shows six steps: the question, variables with
+   measurement level and role, the test chosen and why (`select_test`, or both Mann-Whitney and chi-square for
+   attrition × well-being items as in 9.3), the result table, a plain-language answer and "What this does not
+   mean" (association only; limited-variance note for performance; synthetic-data note for IBM). Source,
+   period and filters selectable; results saved, reproducible and printable to PDF.
+2. **Benchmark Comparison** (`/hr/benchmark`): for a survey period, the five items + overtime of the live survey
+   vs the active IBM dataset — side-by-side distribution charts and table, Mann-Whitney U (chi-square/Fisher for
+   overtime) with effect sizes, Benjamini–Hochberg across the six. Labelled as two separate samples, never merged;
+   descriptive only below `min_sample_size`; survey hidden below `min_group_size`.
+3. **Well-being Hotspot Map** (`/hr/hotspots`): departments × six factors heatmap of % low ratings (1–2; % Yes
+   for overtime) from either source, cells with n < `min_group_size` hidden, each factor linked to the latest
+   attrition result (anchor per factor) with the IBM attrition-rate contrast; labelled "Descriptive — not a
+   prediction".
+4. **Reproducibility Certificate**: every saved `AnalysisResult` stores a SHA-256 `fingerprint` of its inputs
+   (dataset id, stored row count, SHA-256 of the cleaning log, source, survey period, filters, α, correction
+   method, minimum sizes, stratify factor, question id, analysis type, `git describe` code version); short form
+   on result pages, full form in PDFs. "Reproduce" re-runs with the stored parameters (stored dataset and stored
+   statistical settings, not the current ones), compares every value, and reports "Reproduced exactly" or lists
+   the differing inputs and values.
+5. **Methodology & Help** (`/help`, all roles; HR sees the full version with settings in use and which test is used
+   when): dataset description (counts from the database), data-source separation, privacy, glossary of 17 terms.
+   "?" icons (`help_link` macro, glossary ids in `data_table` headers) next to raw p, adjusted p, effect size and the
+   fingerprint on result pages.
+- **Schema**: `analysis_results` CHECK gains `'question'` and a `fingerprint` column. `app_core/migrations.py`
+  rebuilds the table with SQLite's documented procedure (foreign keys off → new table → copy → drop → rename →
+  `foreign_key_check` → foreign keys on) at start-up and after a restore; no-op when up to date. The real database
+  was upgraded on start-up: 12 results and 5 reports preserved, integrity check ok.
+- **API**: `GET /questions`, `POST /questions/<id>`, `GET /benchmark`, `GET /hotspots`, `POST /analyses/<id>/reproduce`,
+  `GET /methodology` (35 API routes in total), documented in docs/api.md.
+- Tests: 46 new in `tests/test_phase11.py`; **408 total**, passing with RuntimeWarning/DeprecationWarning as errors.
+- Smoke test on the real app (IBM data + demo survey data): question q03 answered and reproduced exactly; old
+  result #3 (saved before the post-review corrections) correctly reported as not reproduced (550 values differ);
+  benchmark (survey n = 15 → descriptive only); hotspots for both sources (24 hidden survey cells); help page for all
+  three roles; pages checked in the browser.
+
+### Deviations / decisions
+- **Each research question is its own correction family** (1–2 tests), so adjusted p can differ from the full
+  analysis (e.g. Work-Life Balance × Attrition trend test: adjusted p 0.046 in the question vs 0.055 in the 13-test
+  attrition analysis). A note on every question result says so.
+- **Question type is not on the normal analysis menu**: it runs through the wizard (`ALL_ANALYSES` = the five types +
+  `question`); the API's `POST /analyses` still accepts only the five types, questions use `/questions/<id>`.
+- **Fingerprint includes more than the minimum list**: also the minimum sample/group sizes, stratify factor and
+  question id, because they change results too; the cleaning log is included as its SHA-256.
+- **Reproduce does not save** a new result; it uses the stored dataset even if another dataset is now active, and the
+  stored settings even if the admin changed them. Chart figures (presentation) are excluded from the comparison;
+  every computed value and insight sentence is compared (relative tolerance 1e-9).
+- **Results saved before Phase 11 have no fingerprint**; Reproduce still works from their stored parameters and says
+  the fingerprint was not recorded.
+- **Benchmark and hotspot views are not saved** as AnalysisResults (they are exploratory views computed on request).
+- **Hotspot cells are hidden below `min_group_size` for both sources** (the spec applies the rule to every cell).
+- **The comparison test in the benchmark places both samples in one temporary table** only to run the two-sample test;
+  they are never analysed as one sample, and the page says so.
+- Methodology page is open to employees and admins (basic version), as the spec says "all logged-in users".
 
 ---
 

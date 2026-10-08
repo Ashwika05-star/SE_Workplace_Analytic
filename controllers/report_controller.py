@@ -50,7 +50,11 @@ class ReportController:
             ("Significance level α", params.get("alpha")),
             ("Correction method", CORRECTION_NAMES.get(params.get("correction_method"), params.get("correction_method"))),
             ("Analysis run", f"{saved['created_at']} by {saved['creator_name']}"),
+            ("Reproducibility fingerprint", (f"{saved['fingerprint']} (code version {params.get('code_version')})"
+                                            if saved.get("fingerprint") else "Not recorded (result saved before Phase 11)")),
         ]
+        if result.get("question"):
+            methodology.insert(0, ("Research question", result["question"]["text"]))
         limitations = []
         if saved["data_source"] == "historical":
             limitations.append("The historical data is the IBM HR Analytics dataset, which is synthetic benchmark data "

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, form_field, alert, definition_list %}
+{% block title %}Research question{% endblock %}
+{% block content %}
+{% call page_header(question.text, question.theme) %}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.questions') }}">All questions</a>
+{% endcall %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    {% call card("Data source and filters") %}
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ form_field(form.source) }}
+        {{ form_field(form.survey_period) }}
+        <div class="row">
+          <div class="col-md-6">{{ form_field(form.department) }}</div>
+          <div class="col-md-6">{{ form_field(form.job_level) }}</div>
+          <div class="col-md-4">{{ form_field(form.gender) }}</div>
+          <div class="col-md-4">{{ form_field(form.age_band) }}</div>
+          <div class="col-md-4">{{ form_field(form.overtime) }}</div>
+        </div>
+        <button type="submit" class="btn btn-primary">Answer this question</button>
+      </form>
+    {% endcall %}
+  </div>
+  <div class="col-lg-5">
+    {% call card("What will be compared", "h-100") %}
+      {{ definition_list([("Explanatory variable", question.x_label), ("Outcome", question.y_label)]) }}
+      <div class="mt-3">{{ alert("The answer describes an association in the selected data. It cannot show what makes employees leave or perform differently.", "info") }}</div>
+    {% endcall %}
+  </div>
+</div>
+{% endblock %}

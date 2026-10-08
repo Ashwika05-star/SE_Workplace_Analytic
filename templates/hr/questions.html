@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card %}
+{% block title %}Research questions{% endblock %}
+{% block content %}
+{{ page_header("Research question wizard", "Pick a plain-English question. The app chooses the right test, runs it and explains the answer step by step.") }}
+{% set themes = questions|map(attribute="theme")|unique|list %}
+<div class="row g-4 mb-4">
+  {% for theme in themes %}
+  <div class="col-lg-6">
+    {% call card(theme, "h-100") %}
+      <ul class="list-unstyled mb-0">
+        {% for q in questions if q.theme == theme %}
+          <li class="mb-2"><a href="{{ url_for('hr.question_ask', question_id=q.id) }}">{{ q.text }}</a>
+            <span class="small-text text-muted">({{ q.x_label }} → {{ q.y_label }})</span></li>
+        {% endfor %}
+      </ul>
+    {% endcall %}
+  </div>
+  {% endfor %}
+</div>
+{{ page_header("Recently answered questions") }}
+{% include "hr/analysis/_results_table.html" %}
+{% endblock %}

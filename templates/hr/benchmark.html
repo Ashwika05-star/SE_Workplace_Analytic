@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, card, alert, data_table, stat_badge, chart_container, insights_panel, empty_state %}
+{% block title %}Benchmark comparison{% endblock %}
+{% block content %}
+{{ page_header("Benchmark comparison", "Live survey (" ~ b.survey_period ~ ", n = " ~ b.n_survey ~ ") vs IBM benchmark" ~ ((" — " ~ b.dataset_name) if b.dataset_name else "") ~ " (n = " ~ b.n_historical ~ ")") }}
+{% if options.survey_periods %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label class="form-label small-text" for="survey_period">Survey period</label>
+    <select class="form-select form-select-sm" id="survey_period" name="survey_period">
+      {% for p in options.survey_periods %}<option value="{{ p }}" {{ 'selected' if p == b.survey_period }}>{{ p }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary" type="submit">Compare</button></div>
+</form>
+{% endif %}
+{% for note in b.notes %}{{ alert(note, "info" if loop.first else "warning") }}{% endfor %}
+{% if not b.has_dataset %}
+  <div class="card">{{ empty_state("Import the IBM dataset and set it as active to compare with the benchmark.", url_for('hr.dataset_upload'), "Import a dataset") }}</div>
+{% else %}
+  {% if b.tests %}
+  <div class="mb-4">
+  {% call data_table(["Factor", ("Survey mean", "numeric"), ("IBM mean", "numeric"), "Test", "Statistic", ("Raw p", "numeric", "p-value"), ("Adjusted p", "numeric", "adjusted-p"), ("Effect size", "", "effect-size"), "Significant", ("n", "numeric")], title="Survey vs benchmark: one test per factor, Benjamini–Hochberg across the six" if b.settings.correction_method == "benjamini_hochberg" else "Survey vs benchmark: one test per factor, corrected across the six") %}
+    {% for t in b.tests %}{% set f = b.factors[loop.index0] %}
+      <tr><td class="fw-semibold">{{ f.label }}</td>
+        <td class="table-numeric">{{ f.survey_mean|num if t.x != "overtime" else (f.survey[1].percent|num(1) ~ "% yes") }}</td>
+        <td class="table-numeric">{{ f.historical_mean|num if t.x != "overtime" else (f.historical[1].percent|num(1) ~ "% yes") }}</td>
+        <td><div>{{ t.test_label }}</div><div class="small-text text-muted">{{ t.reason }}</div></td>
+        {% if t.status == "ok" %}
+          <td class="text-nowrap">{{ t.statistic_name }} = {{ t.statistic|num }}</td><td class="table-numeric">{{ t.p_value|pval }}</td>
+          <td class="table-numeric">{{ t.adjusted_p|pval }}</td><td class="text-nowrap">{{ t.effect_size_name }} = {{ t.effect_size|num }} ({{ t.effect_label }})</td>
+          <td>{{ stat_badge("Yes", "success") if t.significant else stat_badge("No", "neutral") }}</td>
+        {% else %}<td colspan="5" class="small-text">{{ stat_badge("not tested", "warning") }} {{ t.message }}</td>{% endif %}
+        <td class="table-numeric">{{ t.n }}</td></tr>
+    {% endfor %}
+  {% endcall %}
+  </div>
+  {% endif %}
+  {% if b.charts %}
+  <div class="row g-4 mb-4">
+    {% for chart in b.charts %}
+      <div class="col-xl-4 col-lg-6">{{ chart_container(chart.id, chart.title, chart.figure, "Live survey " ~ b.survey_period ~ " and IBM benchmark (two separate samples)", b.n_survey ~ " + " ~ b.n_historical) }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="mb-4">
+  {% call data_table(["Factor", "Level", ("Live survey %", "numeric"), ("IBM benchmark %", "numeric")], title="Distributions side by side", compact=True) %}
+    {% for f in b.factors %}{% for d in f.historical %}
+      <tr><td>{{ f.label if loop.first else "" }}</td><td>{{ d.label }}</td>
+        <td class="table-numeric">{{ (f.survey[loop.index0].percent|num(1) ~ "%") if f.survey else stat_badge("insufficient responses", "neutral") }}</td>
+        <td class="table-numeric">{{ d.percent|num(1) }}%</td></tr>
+    {% endfor %}{% endfor %}
+  {% endcall %}
+  </div>
+  {{ insights_panel(b.insights, "Comparison summary") }}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

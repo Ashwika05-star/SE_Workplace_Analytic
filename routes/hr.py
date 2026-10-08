@@ -96,6 +96,17 @@ def _analysis_menu() -> list:
             for key, cls in ANALYSIS_CLASSES.items()]
 
 
+def _analysis_form(options: dict) -> AnalysisForm:
+    """The data source + filter form, with department and period choices read from the data."""
+    form = AnalysisForm()
+    departments = sorted(set(options["historical_departments"]) | set(options["live_departments"]))
+    form.department.choices = [ANY] + [(d, d) for d in departments]
+    form.survey_period.choices = [(p, p) for p in options["survey_periods"]] or [("", "No survey responses yet")]
+    if not form.is_submitted() and options["current_survey_period"] in options["survey_periods"]:
+        form.survey_period.data = options["current_survey_period"]
+    return form
+
+
 @hr_bp.route("/analysis")
 @role_required(ROLE_HR)
 def analysis_index():
@@ -111,12 +122,7 @@ def analysis_run(analysis_type: str):
         abort(404)
     controller = AnalysisController()
     options = controller.filter_options()
-    form = AnalysisForm()
-    departments = sorted(set(options["historical_departments"]) | set(options["live_departments"]))
-    form.department.choices = [ANY] + [(d, d) for d in departments]
-    form.survey_period.choices = [(p, p) for p in options["survey_periods"]] or [("", "No survey responses yet")]
-    if not form.is_submitted() and options["current_survey_period"] in options["survey_periods"]:
-        form.survey_period.data = options["current_survey_period"]
+    form = _analysis_form(options)
     if form.validate_on_submit():
         result = controller.start_analysis(analysis_type, form.source.data, form.filters(), current_user.id,
                                            survey_period=form.survey_period.data or None,
@@ -275,3 +281,62 @@ def report_download(report_id: int):
     if path is None:
         abort(404 if problem == "not_found" else 403)
     return send_file(path, mimetype="application/pdf", as_attachment=True, download_name=path.name)
+
+
+@hr_bp.route("/analysis/results/<int:result_id>/reproduce", methods=["POST"])
+@role_required(ROLE_HR)
+def analysis_reproduce(result_id: int):
+    if not ConfirmForm().validate_on_submit():
+        return redirect(url_for("hr.analysis_result", result_id=result_id))
+    result = AnalysisController().reproduce_analysis(result_id)
+    if not result.success:
+        _flash(result)
+        return redirect(url_for("hr.analysis_result", result_id=result_id))
+    return render_template("hr/reproduce.html", r=result.data, message=result.message)
+
+
+# ------------------------------------------------- Phase 11: question wizard
+@hr_bp.route("/questions")
+@role_required(ROLE_HR)
+def questions():
+    controller = AnalysisController()
+    return render_template("hr/questions.html", questions=controller.list_questions(),
+                           results=controller.list_results(limit=10, analysis_type="question"))
+
+
+@hr_bp.route("/questions/<question_id>", methods=["GET", "POST"])
+@role_required(ROLE_HR)
+def question_ask(question_id: str):
+    controller = AnalysisController()
+    question = next((q for q in controller.list_questions() if q["id"] == question_id), None)
+    if question is None:
+        abort(404)
+    options = controller.filter_options()
+    form = _analysis_form(options)
+    if form.validate_on_submit():
+        result = controller.ask_research_question(question_id, form.source.data, form.filters(), current_user.id,
+                                                  survey_period=form.survey_period.data or None)
+        _flash(result)
+        if result.success:
+            return redirect(url_for("hr.analysis_result", result_id=result.data["id"]))
+    return render_template("hr/question_form.html", form=form, question=question, options=options)
+
+
+# ---------------------------------------------- Phase 11: benchmark, hotspots
+@hr_bp.route("/benchmark")
+@role_required(ROLE_HR)
+def benchmark():
+    controller = AnalysisController()
+    options = controller.filter_options()
+    period = request.args.get("survey_period") or options["current_survey_period"]
+    return render_template("hr/benchmark.html", b=controller.compare_with_benchmark(period), options=options)
+
+
+@hr_bp.route("/hotspots")
+@role_required(ROLE_HR)
+def hotspots():
+    controller = AnalysisController()
+    options = controller.filter_options()
+    source = request.args.get("source", "historical")
+    period = request.args.get("survey_period") or options["current_survey_period"]
+    return render_template("hr/hotspots.html", h=controller.wellbeing_hotspots(source, period), options=options)

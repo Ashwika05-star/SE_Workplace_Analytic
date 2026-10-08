@@ -52,6 +52,19 @@ def descriptive_tables(result: dict) -> list:
                                      fmt_p(t["p_value"]), fmt_p(t["adjusted_p"]),
                                      f"{t['effect_size_name']} = {_n(t['effect_size'])}" if t["status"] == "ok" else "—",
                                      t["n"]] for t in strat["tests"]]})
+    elif kind == "question" and m:
+        tables.append({"title": "Step by step", "header": ["Step", "Content"],
+                       "rows": [["Question", result["question"]["text"]],
+                                ["Variables", "; ".join(f"{v['label']}: {v['level_text']}, {v['role_text']}"
+                                                        for v in m["variables"])],
+                                ["Test chosen and why", "; ".join(f"{t['test_label']} — {t['reason']}"
+                                                                  for t in result.get("tests", [])) or "No test run"],
+                                ["Plain-language answer", result.get("answer", "")],
+                                ["What this does not mean", result.get("what_this_does_not_mean", "")]]})
+        if m.get("groups"):
+            tables.append({"title": "Outcome by group", "header": ["Group", "n", m["outcome_measure"]],
+                           "rows": [[g["label"], g["n"], "insufficient responses" if g["hidden"] else _n(g["outcome"])]
+                                    for g in m["groups"]]})
     elif kind == "correlation" and m:
         tables.append({"title": "Variables in the matrix", "header": desc_header, "rows": desc_rows(m["descriptives"])})
     elif kind == "department" and m:

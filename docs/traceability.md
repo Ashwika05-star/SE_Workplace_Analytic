@@ -171,6 +171,11 @@ Matplotlib, no Flask/DB): `pdf_builder.py`, `static_charts.py`, `hr_report.py`, 
 | Employee | Survey, feedback | `/employee/survey`, `/employee/feedback` | SurveyController | WellBeingSurvey, EmployeeFeedback (D2) | — |
 | Employee | Own dashboard, performance | `/employee/dashboard`, `/employee/performance` | DashboardController | WellBeingSurvey, PerformanceReview | Visualization |
 | Employee | Personal report | `/employee/report`, `/employee/reports/<id>/download` | ReportController | Report (D5) | reports/employee_report |
+| HR | Ask a research question (wizard) | `/hr/questions…` | AnalysisController | AnalysisResult `question` (D4) | QuestionAnalysis |
+| HR | Compare live survey with the IBM benchmark | `/hr/benchmark` | AnalysisController | D2 + D3 (separate samples) | analysis/benchmark |
+| HR | View well-being hotspots | `/hr/hotspots` | AnalysisController | D3 or D2 | analysis/hotspots |
+| HR | Reproduce an analysis | `/hr/analysis/results/<id>/reproduce` | AnalysisController | AnalysisResult.fingerprint | analysis/fingerprint |
+| All | View methodology & help | `/help` | HelpController | settings, D2, D3 | analysis/glossary |
 | Researcher | Export results for the paper | `scripts/run_analysis.py` | AnalysisController | D3 | all analysis classes |
 
 ## Phase 10 — REST API for external frontends
@@ -189,4 +194,19 @@ routes; only the transport differs. Tests: tests/test_api.py.
 | Reports | `GET/POST /reports`, `GET /reports/<id>/download` | `ReportController.request_report`, `list_reports`, `report_for_download` | test_reports_generate_and_download_with_access_rules |
 | Cross-cutting | role blocking (401/403 JSON), JSON 404, CORS allow-list | `api_roles`, `add_cors_headers`, app error handlers | test_role_blocking, test_unknown_api_url_is_json_404, test_cors_only_for_configured_origins |
 
-All ten phases are implemented.
+## Phase 11 — Distinctive features
+
+Pure logic in `analysis/` (`questions.py`, `benchmark.py`, `hotspots.py`, `fingerprint.py`, `glossary.py`);
+controllers return plain data; tests in tests/test_phase11.py.
+
+| Use case | Route (boundary) | Template | Controller method | Analysis / model | Tests (tests/test_phase11.py) |
+|---|---|---|---|---|---|
+| Ask Research Question | `GET /hr/questions`, `GET/POST /hr/questions/<id>`; API `GET /api/v1/questions`, `POST /api/v1/questions/<id>` | hr/questions.html, hr/question_form.html, hr/analysis/_question.html (via hr/analysis_result.html) | `AnalysisController.list_questions`, `ask_research_question` → `start_analysis("question")` → `save_analysis_result` | `QuestionAnalysis` (template method), `StatisticalAnalysis.select_test`; `AnalysisResult` type `question` (D4) | test_twelve_questions_cover_the_four_themes, test_every_question_is_answered_step_by_step, test_attrition_item_question_runs_both_tests_as_one_family, test_performance_question_explains_limited_variance, test_small_sample_answer_says_not_enough_data, test_question_page_saves_and_shows_steps |
+| Compare with Benchmark | `GET /hr/benchmark?survey_period=`; API `GET /api/v1/benchmark` | hr/benchmark.html | `AnalysisController.compare_with_benchmark` | `analysis.benchmark.compare_with_benchmark` (Mann-Whitney / chi-square, BH across six); D2 + D3, never merged | test_benchmark_respects_min_sample_size, test_benchmark_tests_match_scipy_and_bh, test_benchmark_hides_survey_below_min_group_size, test_benchmark_page |
+| View Well-being Hotspots | `GET /hr/hotspots?source=`; API `GET /api/v1/hotspots` | hr/hotspots.html | `AnalysisController.wellbeing_hotspots` | `analysis.hotspots.hotspot_map`, `benchmark_attrition_contrast`; latest attrition `AnalysisResult` | test_hotspot_percentages_and_hidden_cells, test_hotspot_page_links_to_attrition_result, test_hotspot_survey_source_hides_small_departments |
+| Reproduce Analysis | `POST /hr/analysis/results/<id>/reproduce`; API `POST /api/v1/analyses/<id>/reproduce` | hr/reproduce.html; fingerprint on hr/analysis_result.html and in the HR PDF | `AnalysisController.save_analysis_result` (fingerprint), `reproduce_analysis` | `analysis.fingerprint` (`fingerprint_inputs`, `compute_fingerprint`, `compare_results`, `compare_inputs`); `utils.version.code_version`; `AnalysisResult.fingerprint` | test_fingerprint_is_stored_and_depends_on_inputs, test_reproduce_exactly_even_after_settings_change, test_reproduce_lists_differences_when_data_changed, test_result_page_shows_fingerprint_and_reproduce, test_pdf_methodology_contains_fingerprint |
+| View Methodology | `GET /help` (all roles); API `GET /api/v1/methodology` | help/methodology.html; `help_link` "?" macro next to statistics | `HelpController.view_methodology` | `analysis.glossary` | test_methodology_page_for_every_role, test_methodology_requires_login, test_result_pages_have_glossary_links |
+| Schema upgrade | app start-up and after a restore | — | `app_core.migrations.upgrade_schema` (`AdminController.restore_database`) | `analysis_results` rebuilt: `question` type + `fingerprint` | test_migration_upgrades_an_old_database_and_keeps_rows |
+| Access control | all Phase 11 HR pages | errors/403.html | `role_required("hr")` | — | test_phase11_hr_pages_are_hr_only, test_phase11_api_endpoints |
+
+All eleven phases are implemented.

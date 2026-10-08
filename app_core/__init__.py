@@ -55,8 +55,12 @@ def create_app(config_class: type = Config) -> Flask:
         }
 
     with app.app_context():
-        # No migrations tool (keep it simple): create any missing tables at startup.
+        # No migrations tool (keep it simple): create any missing tables at startup, then apply
+        # the few in-place upgrades older databases need (see app_core/migrations.py).
         db.create_all()
+        from .migrations import upgrade_schema
+
+        upgrade_schema(db.engine)
 
     return app
 

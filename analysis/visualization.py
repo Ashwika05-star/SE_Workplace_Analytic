@@ -64,9 +64,15 @@ class Visualization:
         return figure
 
     def _heatmap(self, data: dict) -> go.Figure:
+        # "diverging" for signed values (correlations); "sequential" for magnitudes (e.g. % low ratings).
+        if data.get("scale") == "sequential":
+            steps = THEME["sequential"]
+            colorscale = [[i / (len(steps) - 1), c] for i, c in enumerate(steps)]
+        else:
+            colorscale = THEME["diverging"]
         return go.Figure(go.Heatmap(
             x=data["x"], y=data["y"], z=data["z"], text=data.get("text"), texttemplate="%{text}",
-            zmin=data.get("zmin", -1), zmax=data.get("zmax", 1), colorscale=THEME["diverging"],
+            zmin=data.get("zmin", -1), zmax=data.get("zmax", 1), colorscale=colorscale,
             colorbar={"title": {"text": data.get("colorbar_title", "")}},
             hovertemplate="%{y} × %{x}: %{text}<extra></extra>", xgap=2, ygap=2))
 
