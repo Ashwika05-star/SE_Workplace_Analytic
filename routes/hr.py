@@ -119,7 +119,8 @@ def analysis_run(analysis_type: str):
         form.survey_period.data = options["current_survey_period"]
     if form.validate_on_submit():
         result = controller.start_analysis(analysis_type, form.source.data, form.filters(), current_user.id,
-                                           survey_period=form.survey_period.data or None)
+                                           survey_period=form.survey_period.data or None,
+                                           stratify_factor=form.stratify_factor.data or None)
         _flash(result)
         if result.success:
             return redirect(url_for("hr.analysis_result", result_id=result.data["id"]))

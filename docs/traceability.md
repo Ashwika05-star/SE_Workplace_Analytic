@@ -145,5 +145,33 @@ Matplotlib, no Flask/DB): `pdf_builder.py`, `static_charts.py`, `hr_report.py`, 
 | List / download HR reports | `GET /hr/reports`, `GET /hr/reports/<id>/download` | hr/reports.html | `list_reports`, `report_for_download` | `Report` | test_reports_page_lists_hr_reports, test_hr_report_downloads_are_hr_only, test_missing_report_is_404 |
 | Personal report (employee) | `POST /employee/report`, `GET /employee/reports/<id>/download` | employee/dashboard.html (button + list) | `request_report("employee_personal")`, `report_for_download` | `build_employee_report`; `Report` | test_employee_personal_report, test_employee_cannot_access_another_employees_report, test_employee_cannot_generate_hr_report |
 
+## Phase 9 — Hardening
+
+| Item | Where | Tests (tests/test_hardening.py unless noted) |
+|---|---|---|
+| Stratified analysis (attrition test within each Job Level, separate correction family) | `AttritionAnalysis.run` / `stratify_by_job_level`; `AnalysisController.start_analysis(stratify_factor=…)`; form field on the attrition page; table in hr/analysis/_attrition.html and in the HR PDF | test_stratified_attrition_by_job_level, test_stratified_groups_too_small_are_insufficient, test_stratify_option_ignored_for_other_analyses |
+| No dataset | analysis pages, dashboard empty state, archived dataset no longer active | test_every_analysis_without_dataset_gives_message_not_error, test_archived_active_dataset_is_no_longer_used, test_analysis_pages_load_without_any_data |
+| No surveys | survey-source analyses (n = 0), dashboard, employee dashboard, reports from empty results | test_survey_source_without_responses, test_dashboard_survey_source_without_responses, test_employee_dashboard_without_surveys_or_reviews, test_report_from_an_empty_result |
+| Empty / impossible filters, unavailable filters, invalid source | `analysis.filters`, `AnalysisForm` | test_empty_filters_use_all_rows, test_filters_that_match_nothing, test_survey_filters_not_available_are_reported, test_invalid_source_is_rejected_by_the_form |
+| Welch t not computed when a group has no spread | `StatisticalAnalysis._mann_whitney` | full suite runs with RuntimeWarning/DeprecationWarning as errors |
+| Conventions (API-ready controllers, redesign-ready UI, pure analysis package) | whole codebase | tests/test_conventions.py |
+
+## Summary: use case → route → controller → model → analysis method
+
+| Actor | Use case | Route | Controller | Model (store) | Analysis / builder |
+|---|---|---|---|---|---|
+| All | Log in / out / register | `/login`, `/logout`, `/register` | AuthenticationController | User, Employee (D1) | — |
+| Admin | Manage users, departments, settings | `/admin/users…`, `/admin/departments…`, `/admin/settings` | AdminController | User, Department, SystemSetting (D1) | — |
+| Admin | Backup / restore / repository | `/admin/backups…`, `/admin/repository…` | AdminController | BackupRecord, EmployeeDataset, all tables | — |
+| HR | Import, validate, clean, store, activate dataset | `/hr/datasets…` | DatasetController | EmployeeDataset, EmployeeRecord (D3) | utils/dataset_validation |
+| HR | Run analyses (5 types, 2 sources, filters, stratification) | `/hr/analysis/<type>`, `/hr/analysis/results/<id>` | AnalysisController | AnalysisResult (D4) | Analysis subclasses, StatisticalAnalysis, insights, Visualization |
+| HR | Dashboard | `/hr/dashboard` | DashboardController | D3 / D2 | analysis/dashboard |
+| HR | Manage employees, reviews, feedback inbox | `/hr/employees…`, `/hr/feedback…` | EmployeeController | Employee (D1), PerformanceReview, EmployeeFeedback (D2) | — |
+| HR | Generate / download analysis report | `/hr/analysis/results/<id>/report`, `/hr/reports…` | ReportController | Report (D5) | reports/hr_report, static_charts |
+| Employee | Survey, feedback | `/employee/survey`, `/employee/feedback` | SurveyController | WellBeingSurvey, EmployeeFeedback (D2) | — |
+| Employee | Own dashboard, performance | `/employee/dashboard`, `/employee/performance` | DashboardController | WellBeingSurvey, PerformanceReview | Visualization |
+| Employee | Personal report | `/employee/report`, `/employee/reports/<id>/download` | ReportController | Report (D5) | reports/employee_report |
+| Researcher | Export results for the paper | `scripts/run_analysis.py` | AnalysisController | D3 | all analysis classes |
+
 ### Not yet implemented (later phases)
-Hardening (9), REST API (10).
+REST API (10).

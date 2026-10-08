@@ -113,7 +113,8 @@ class AnalysisController:
 
     # ----------------------------------------------------------- 4.1 start
     def start_analysis(self, analysis_type: str, source: str, filters: Optional[dict], created_by: int,
-                       survey_period: Optional[str] = None, save: bool = True) -> ActionResult:
+                       survey_period: Optional[str] = None, save: bool = True,
+                       stratify_factor: Optional[str] = None) -> ActionResult:
         """Run one analysis on one data source and (by default) save it to analysis_results (D4)."""
         if analysis_type not in ANALYSIS_CLASSES:
             return ActionResult(False, f"Unknown analysis type: {analysis_type}")
@@ -123,6 +124,8 @@ class AnalysisController:
         if source == "historical" and meta["dataset_id"] is None:
             return ActionResult(False, "No active dataset. Import a dataset and set it as active first.")
         settings = dict(analysis_settings(), data_source=source)
+        if stratify_factor and analysis_type == "attrition":  # unknown factors are reported by the analysis
+            settings["stratify_factor"] = stratify_factor
         result = ANALYSIS_CLASSES[analysis_type]().run(df, settings)
         result["notes"] = meta["filter_notes"] + result["notes"]
         result["meta"] = meta
@@ -137,7 +140,8 @@ class AnalysisController:
                       "correction_method": result["settings"]["correction_method"],
                       "min_sample_size": result["settings"]["min_sample_size"],
                       "min_group_size": result["settings"]["min_group_size"],
-                      "survey_period": meta.get("survey_period")}
+                      "survey_period": meta.get("survey_period"),
+                      "stratify_factor": (result.get("stratified") or {}).get("factor")}
         insights = result.pop("insights")
         record = AnalysisResult(analysis_type=result["analysis_type"], data_source=meta["source"],
                                 dataset_id=meta.get("dataset_id"), parameters=parameters, results=result,

@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from .base import Analysis
 from .common import rate
-from .insights import describe_test_result, group_comparison_sentence, group_rate_sentence, ranking_sentence
+from .insights import (
+    CAUSATION_NOTE,
+    check_language,
+    describe_test_result,
+    group_comparison_sentence,
+    group_rate_sentence,
+    ranking_sentence,
+)
 from .variables import WELLBEING_ITEMS, get
 
 FACTORS = (*WELLBEING_ITEMS, "overtime", "years_at_company", "distance_from_home")
@@ -14,6 +21,37 @@ LEVEL_FACTORS = (*WELLBEING_ITEMS, "overtime")  # discrete levels -> a rate per 
 class AttritionAnalysis(Analysis):
     analysis_type = "attrition"
     title = "Attrition analysis"
+
+    def run(self, df, settings=None) -> dict:
+        """Standard template-method run, plus the optional stratified analysis (Section 10):
+        the chosen factor × Attrition test repeated within each Job Level."""
+        result = super().run(df, settings)
+        factor = self.settings.get("stratify_factor")
+        if factor and result["inferential"]:
+            result["stratified"] = self.stratify_by_job_level(factor)
+            sentences = [check_language(f"Within Job Level {row['level']}: {describe_test_result(row)}")
+                         for row in result["stratified"]["tests"]]
+            result["insights"] = result["insights"][:-1] + sentences + [CAUSATION_NOTE]
+            result["notes"].append(result["stratified"]["note"])
+        return result
+
+    def stratify_by_job_level(self, factor: str) -> dict:
+        """Repeat one test inside each job level. Comparing like with like (same seniority)
+        shows whether the overall association also holds within levels. These tests form
+        their own correction family, separate from the main analysis."""
+        if factor not in FACTORS or not self.has(factor) or not self.has("job_level"):
+            return {"factor": factor, "label": factor, "tests": [],
+                    "note": "Stratified analysis not available: the factor or Job Level is missing from this data."}
+        rows = []
+        for level, group in self.df.dropna(subset=["job_level"]).groupby("job_level"):
+            test = self.stats.test_significance(group, get(factor), get("attrition"))
+            test["level"] = int(level)
+            rows.append(test)
+        self.stats.apply_family_correction(rows)
+        return {"factor": factor, "label": get(factor).label, "tests": rows,
+                "note": f"Stratified analysis: {get(factor).label} × Attrition was repeated within each Job Level; "
+                        "these tests form a separate correction family. Levels with groups smaller than the "
+                        "minimum group size are reported as insufficient data."}
 
     def _factors(self) -> list:
         return [f for f in FACTORS if self.has(f)]

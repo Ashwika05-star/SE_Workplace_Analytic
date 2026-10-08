@@ -13,10 +13,33 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 6 | HR dashboard + employee management | Done | 2026-10-08 | `b73b0ff` | 274 passed |
 | 7 | Employee module | Done | 2026-10-08 | `ac6eb88` | 298 passed |
 | 8 | Reports | Done | 2026-10-08 | `f4772ab` | 312 passed |
-| 9 | Hardening | Not started | — | — | — |
+| 9 | Hardening | Done | 2026-10-08 | `6b2df09` | 334 passed |
 | 10 | REST API for external frontends | Not started | — | — | — |
 
-**Next phase: 9 — Hardening.**
+**Next phase: 10 — REST API for external frontends.**
+
+---
+
+## Phase 9 — Hardening
+
+### What was built
+- **Optional stratified analysis**: on the attrition page, "Stratify by Job Level" repeats the chosen
+  factor × Attrition test within each job level (own correction family, insights per level, table on the
+  result page and in the PDF). Real IBM finding: OverTime × Attrition is strongest at Job Level 1
+  (φ = 0.38, medium), small at level 2 (φ = 0.17), not significant at levels 3–5.
+- **Edge cases** covered by 22 tests in `tests/test_hardening.py`: no dataset, archived dataset, no survey
+  responses (every analysis type, dashboard, employee dashboard, PDF from an empty result), empty filters,
+  filters that match one row, filters unavailable for the source, invalid source value.
+- **Welch's t is not computed when a group has no spread** (the t-test would be unreliable); the table
+  shows the reason instead. The full suite now passes with RuntimeWarning and DeprecationWarning as errors.
+- **README** rewritten with a step-by-step demo walkthrough for all three roles.
+- **docs/traceability.md** completed with a Phase 9 section and a one-table summary of every use case.
+- Smoke test on IBM data: stratified attrition run (5 job levels) and its PDF report.
+
+### Deviations / decisions
+- Stratification is offered for the attrition analysis only (as Section 10 describes); the factor field is
+  optional and ignored for other analysis types.
+- The stratified tests are a separate correction family from the main attrition tests.
 
 ---
 

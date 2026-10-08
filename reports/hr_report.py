@@ -42,6 +42,16 @@ def descriptive_tables(result: dict) -> list:
                        "rows": [[r["label"], lv["label"], lv["n"], lv["left"] if not lv["hidden"] else "hidden",
                                  lv["rate"] if not lv["hidden"] else "insufficient responses"]
                                 for r in m["rates_by_level"] for lv in r["levels"]]})
+        strat = result.get("stratified")
+        if strat and strat.get("tests"):
+            tables.append({"title": f"Stratified: {strat['label']} × Attrition within each Job Level "
+                                    "(separate correction family)",
+                           "header": ["Job level", "Test", "Statistic", "Raw p", "Adjusted p", "Effect size", "n"],
+                           "rows": [[t["level"], t["test_label"],
+                                     f"{t['statistic_name']} = {_n(t['statistic'])}" if t["status"] == "ok" else t["message"],
+                                     fmt_p(t["p_value"]), fmt_p(t["adjusted_p"]),
+                                     f"{t['effect_size_name']} = {_n(t['effect_size'])}" if t["status"] == "ok" else "—",
+                                     t["n"]] for t in strat["tests"]]})
     elif kind == "correlation" and m:
         tables.append({"title": "Variables in the matrix", "header": desc_header, "rows": desc_rows(m["descriptives"])})
     elif kind == "department" and m:

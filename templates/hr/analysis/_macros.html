@@ -8,7 +8,8 @@
       <td class="fw-semibold">{{ t.x_label }} × {{ t.y_label }}</td>
       <td><div>{{ t.test_label }}</div><div class="small-text text-muted">{{ t.reason }}</div>
         {% for w in t.warnings %}<div class="small-text">{{ stat_badge("warning", "warning") }} {{ w }}</div>{% endfor %}
-        {% if t.secondary %}<div class="small-text text-muted">{{ t.secondary.test_label }}: {{ t.secondary.statistic_name }} = {{ t.secondary.statistic|num }}, p = {{ t.secondary.p_value|pval }}</div>{% endif %}
+        {% if t.secondary %}<div class="small-text text-muted">{{ t.secondary.test_label }}:
+          {% if t.secondary.statistic is not none %}{{ t.secondary.statistic_name }} = {{ t.secondary.statistic|num }}, p = {{ t.secondary.p_value|pval }}{% else %}{{ t.secondary.note }}{% endif %}</div>{% endif %}
       </td>
       {% if t.status == "ok" %}
         <td class="text-nowrap">{{ t.statistic_name }} = {{ t.statistic|num }}</td>

@@ -216,7 +216,11 @@ class StatisticalAnalysis:
                      "effect_size_name": EFFECT_NAMES["mann_whitney"], "effect_size": _plain(r),
                      "effect_label": effect_size_label(r),
                      "direction": None if r == 0 else ("positive" if r > 0 else "negative")})
-        if value_var.level == CONTINUOUS:
+        if value_var.level == CONTINUOUS and (g1.nunique() < 2 or g0.nunique() < 2):
+            base["secondary"] = {"test": "welch_t", "test_label": "Welch's t-test (secondary reference only)",
+                                 "statistic_name": "t", "statistic": None, "p_value": None,
+                                 "note": "Not computed: a group has no spread, so the t-test would be unreliable."}
+        elif value_var.level == CONTINUOUS:
             t, tp = stats.ttest_ind(g1, g0, equal_var=False)
             base["secondary"] = {"test": "welch_t", "test_label": "Welch's t-test (secondary reference only)",
                                  "statistic_name": "t", "statistic": _plain(t), "p_value": _plain(tp),

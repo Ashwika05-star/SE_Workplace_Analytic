@@ -19,6 +19,7 @@
           <div class="col-md-4">{{ form_field(form.age_band) }}</div>
           <div class="col-md-4">{{ form_field(form.overtime) }}</div>
         </div>
+        {% if analysis.type == "attrition" %}{{ form_field(form.stratify_factor) }}{% endif %}
         {{ form.submit(class="btn btn-primary") }}
       </form>
     {% endcall %}
