@@ -293,9 +293,18 @@ factors regardless.)
 | nominal × binary/nominal (Department × Attrition) | Chi-square; warn if >20% expected counts < 5 | Cramér's V |
 
 - For continuous × binary also show Welch t-test as a secondary reference (clearly labeled).
+- **Attrition × ordinal well-being items** (EnvironmentSatisfaction, JobSatisfaction,
+  RelationshipSatisfaction, WorkLifeBalance, JobInvolvement): run BOTH Mann-Whitney U (rank-biserial r)
+  AND a chi-square test of independence on the factor-level × Attrition table (4×2, Cramér's V, with
+  the >20%-expected-counts-below-5 check). Both are in the same correction family and both are always
+  reported — never choose between them based on the results. Reason shown in the UI: "Mann-Whitney
+  tests for an ordered trend; chi-square tests whether attrition rates differ across levels at all,
+  which also detects non-monotonic patterns." Rankings use the Mann-Whitney test (one entry per factor).
 - **PerformanceRating**: count distinct values. If exactly 2 (as in the IBM data), treat it as
-  two groups: compare each predictor between rating groups with Mann-Whitney U, and also report
-  Spearman ρ. Display a note explaining the limited variance of the outcome.
+  two groups: compare each predictor between rating groups with Mann-Whitney U (in the correction
+  family). Spearman ρ is shown only as a supplementary statistic OUTSIDE the correction family
+  (labelled as such), because with a binary outcome it carries the same information. Display a note
+  explaining the limited variance of the outcome.
 - Every result displays the test name and a one-sentence reason for choosing it.
 - Correlation matrix (heatmap) uses Spearman by default.
 
@@ -321,9 +330,16 @@ Templates filled from computed values only. Examples:
 - Not significant: "No statistically significant association was found between {X} and {Y}
   ({test}, adjusted p = {p}, n = {n})."
 - Group rates: "Employees with {X} = {level} had an observed attrition rate of {rate}% (n = {n})."
-- Significant but negligible effect: add "although the effect size is negligible."
+- Significant but negligible effect: "{X} showed a statistically significant but negligible
+  association with {Y} (…)" — the word "negligible" appears once. Significant results always state
+  the effect size.
+- Significant Mann-Whitney results on Attrition state the direction in plain language with the effect
+  size, e.g. "Employees who left reported lower Job Satisfaction than those who stayed (Mann-Whitney U,
+  rank-biserial r = −0.16, small, adjusted p < 0.001, n = 1470)."
+- Attrition-rate sentences and tables cover ALL levels of each factor, not only the extremes.
 Ranking question ("which factors relate most strongly…") = sort by absolute effect size,
-showing significance alongside. Every insights panel ends with the note:
+showing significance alongside — separately for the six well-being factors (five items + OverTime)
+and for the context variables, in both the insights and the result pages. Every insights panel ends with the note:
 "These results describe associations in the selected data and do not establish causation."
 
 ## 10. ANALYSES (HR)

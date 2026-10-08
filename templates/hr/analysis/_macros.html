@@ -36,3 +36,23 @@
   {% endfor %}
 {% endcall %}
 {% endmacro %}
+
+{# Factors ranked by absolute effect size, well-being factors and context variables separately. #}
+{% macro rankings_tables(rankings, outcome_label) %}
+<div class="row g-4 mb-4">
+  {% for key, title in [("wellbeing", "Well-being factors (five survey items and OverTime)"), ("context", "Context variables")] %}
+    <div class="col-xl-6">
+    {% call data_table(["Rank", "Factor", "|Effect size|", "Label", ("Adjusted p", "numeric"), "Significant"],
+                       title="Ranked by absolute effect size with " ~ outcome_label ~ ": " ~ title,
+                       compact=True, is_empty=not rankings[key], empty_message="No tested factors in this group.") %}
+      {% for r in rankings[key] %}
+        <tr><td>{{ loop.index }}</td><td class="fw-semibold">{{ r.label }}</td>
+          <td class="text-nowrap">{{ r.abs_effect|num }} <span class="small-text text-muted">{{ r.effect_size_name }}</span></td><td>{{ r.effect_label }}</td>
+          <td class="table-numeric">{{ r.adjusted_p|pval }}</td>
+          <td>{{ stat_badge("Yes", "success") if r.significant else stat_badge("No", "neutral") }}</td></tr>
+      {% endfor %}
+    {% endcall %}
+    </div>
+  {% endfor %}
+</div>
+{% endmacro %}

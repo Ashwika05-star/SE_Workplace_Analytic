@@ -144,19 +144,21 @@ class StatisticalAnalysis:
         raise ValueError(f"No test defined for {x.level} × {y.level}")
 
     # ------------------------------------------------------------ the tests
-    def test_significance(self, df: pd.DataFrame, x: Variable, y: Variable, test: Optional[str] = None) -> dict:
+    def test_significance(self, df: pd.DataFrame, x: Variable, y: Variable, test: Optional[str] = None,
+                          reason: Optional[str] = None) -> dict:
         """Run the selected test on complete cases of x and y. Returns a plain dict with the
         statistic, raw p-value, effect size and its label. `adjusted_p` and `significant`
         are filled in later by apply_family_correction (one family per analysis run)."""
         choice = self.select_test(x, y)
         test = test or choice["test"]
-        reason = choice["reason"] if test == choice["test"] else self._reason_for(test)
+        reason = reason or (choice["reason"] if test == choice["test"] else self._reason_for(test))
         data = df[[x.name, y.name]].dropna()
         base = {"x": x.name, "x_label": x.label, "y": y.name, "y_label": y.label, "test": test,
                 "test_label": TEST_LABELS[test], "reason": reason, "n": int(len(data)), "status": "ok",
                 "message": None, "statistic_name": None, "statistic": None, "p_value": None,
                 "effect_size_name": None, "effect_size": None, "effect_label": None, "direction": None,
-                "adjusted_p": None, "significant": None, "groups": [], "secondary": None, "warnings": []}
+                "adjusted_p": None, "significant": None, "groups": [], "secondary": None, "warnings": [],
+                "purpose": "primary"}  # primary | ordered_trend | any_level_difference | supplementary
         if test in ("spearman", "pearson"):
             return self._correlation(data, x, y, test, base)
         if test == "mann_whitney":

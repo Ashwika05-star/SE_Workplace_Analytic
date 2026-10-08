@@ -9,7 +9,13 @@ import pytest
 
 from analysis import ANALYSIS_CLASSES, AttritionAnalysis, PerformanceAnalysis, WellBeingAnalysis
 from analysis.filters import apply_filters
-from analysis.insights import CAUSATION_NOTE, FORBIDDEN_PATTERNS, check_language, describe_test_result
+from analysis.insights import (
+    CAUSATION_NOTE,
+    FORBIDDEN_PATTERNS,
+    check_language,
+    describe_group_difference,
+    describe_test_result,
+)
 from analysis.statistical_analysis import StatisticalAnalysis
 from analysis.variables import get
 from app_core.extensions import db
@@ -77,12 +83,17 @@ def test_low_alpha_produces_note(sample):
     assert any("not internally consistent" in note for note in result["notes"])
 
 
-def test_performance_two_values_uses_mann_whitney_and_spearman(sample):
+def test_performance_two_values_spearman_is_supplementary_outside_family(sample):
     result = PerformanceAnalysis().run(sample, {})
     assert result["metrics"]["distinct_ratings"] == [3, 4]
-    tests = {t["test"] for t in result["tests"]}
-    assert {"mann_whitney", "spearman"} <= tests
-    assert any("only two distinct values" in note for note in result["notes"])
+    # Correction family: one test per predictor (Mann-Whitney, chi-square/Fisher for OverTime) — no Spearman.
+    assert {t["test"] for t in result["tests"]} <= {"mann_whitney", "chi_square", "fisher_exact"}
+    assert len(result["tests"]) == len(result["metrics"]["predictors"])
+    supplementary = result["supplementary"]
+    assert supplementary and all(t["test"] == "spearman" and t["purpose"] == "supplementary" for t in supplementary)
+    assert all(t["adjusted_p"] is None and t["significant"] is None for t in supplementary)
+    assert any("Supplementary statistic, not part of the correction family" in s for s in result["insights"])
+    assert any("supplementary statistic outside the family" in note for note in result["notes"])
     assert result["metrics"]["validation_check"]["x"] == "percent_salary_hike"
 
 
@@ -140,11 +151,79 @@ def test_non_significant_result_still_produces_an_insight():
     assert "adjusted p = " in sentence and "n = 40" in sentence
 
 
-def test_significant_negligible_effect_is_flagged():
+def test_significant_negligible_effect_wording_has_no_repetition():
     result = {"status": "ok", "x_label": "A", "y_label": "B", "statistic_name": "ρ", "statistic": 0.05,
               "test_label": "Spearman rank correlation", "n": 5000, "significant": True, "effect_label": "negligible",
-              "direction": "positive", "adjusted_p": 0.001}
-    assert describe_test_result(result).endswith("although the effect size is negligible.")
+              "effect_size_name": "ρ (rho)", "effect_size": 0.05, "direction": "positive", "adjusted_p": 0.001}
+    sentence = describe_test_result(result)
+    assert sentence.startswith("A showed a statistically significant but negligible association with B (")
+    assert sentence.count("negligible") == 1
+
+
+def test_mann_whitney_attrition_sentence_states_direction_and_effect_size():
+    result = {"status": "ok", "test": "mann_whitney", "x": "job_satisfaction", "x_label": "Job Satisfaction",
+              "y": "attrition", "y_label": "Attrition", "value_variable": "job_satisfaction", "significant": True,
+              "effect_size": -0.156, "effect_label": "small", "adjusted_p": 0.0002, "n": 1470}
+    assert describe_group_difference(result, "Employees who left", "those who stayed") == (
+        "Employees who left reported lower Job Satisfaction than those who stayed (Mann-Whitney U, "
+        "rank-biserial r = \u22120.16, small, adjusted p < 0.001, n = 1470).")
+    context = dict(result, x="years_at_company", x_label="Years at Company", value_variable="years_at_company",
+                   effect_size=0.3)
+    assert describe_group_difference(context, "Employees who left", "those who stayed").startswith(
+        "Employees who left had higher Years at Company than those who stayed")
+    not_significant = dict(result, significant=False, statistic=1.0, statistic_name="U",
+                           test_label="Mann-Whitney U test (two-sided)", adjusted_p=0.4)
+    assert describe_group_difference(not_significant, "x", "y").startswith("No statistically significant association")
+
+
+def test_attrition_items_get_mann_whitney_and_chi_square_in_one_family(sample):
+    from scipy import stats as sp
+
+    result = AttritionAnalysis().run(sample, {})
+    items = ["environment_satisfaction", "job_satisfaction", "relationship_satisfaction", "work_life_balance",
+             "job_involvement"]
+    for item in items:
+        pair = [t for t in result["tests"] if t["x"] == item]
+        assert [t["purpose"] for t in pair] == ["ordered_trend", "any_level_difference"]
+        assert pair[0]["test"] == "mann_whitney" and pair[1]["test"] == "chi_square"
+        assert all(t["reason"].startswith("Mann-Whitney tests for an ordered trend; chi-square tests whether") for t in pair)
+        chi = pair[1]
+        table = pd.crosstab(sample[item], sample["attrition"])
+        chi2, p, dof, expected = sp.chi2_contingency(table, correction=False)
+        assert chi["statistic"] == pytest.approx(chi2) and chi["p_value"] == pytest.approx(p)
+        assert chi["degrees_of_freedom"] == 3 and chi["effect_size_name"] == "Cramér's V"
+        assert chi["effect_size"] == pytest.approx((chi2 / (40 * 1)) ** 0.5)
+        # 10 employees per level, 25% left -> expected "left" count 2.5 < 5 in 4 of 8 cells -> warning.
+        assert chi["warnings"] and "expected counts are below 5" in chi["warnings"][0]
+    # One family: 5 items × 2 tests + OverTime + Years at Company + Distance from Home = 13 p-values.
+    ok = [t for t in result["tests"] if t["status"] == "ok"]
+    assert len(result["tests"]) == 13
+    raw = [t["p_value"] for t in ok]
+    expected_adjusted = StatisticalAnalysis().apply_correction(raw)
+    assert [t["adjusted_p"] for t in ok] == pytest.approx(expected_adjusted)
+
+
+def test_attrition_insights_show_rate_for_every_level(sample):
+    result = AttritionAnalysis().run(sample, {})
+    levels = sum(len(r["levels"]) for r in result["metrics"]["rates_by_level"])
+    rate_sentences = [s for s in result["insights"] if "had an observed attrition rate of" in s]
+    assert levels == 5 * 4 + 2 and len(rate_sentences) == levels
+    assert any("Job Satisfaction = 2 (Medium)" in s for s in rate_sentences)  # not only lowest/highest
+
+
+def test_rankings_separate_wellbeing_factors_from_context(sample):
+    result = AttritionAnalysis().run(sample, {})
+    rankings = result["rankings"]
+    assert {r["factor"] for r in rankings["context"]} <= {"years_at_company", "distance_from_home"}
+    assert {r["factor"] for r in rankings["wellbeing"]} <= {
+        "environment_satisfaction", "job_satisfaction", "relationship_satisfaction", "work_life_balance",
+        "job_involvement", "overtime"}
+    # Each factor ranked once (the level-difference chi-square tests are not ranked).
+    assert len({r["factor"] for r in rankings["wellbeing"]}) == len(rankings["wellbeing"])
+    for group in rankings.values():
+        assert [r["abs_effect"] for r in group] == sorted((r["abs_effect"] for r in group), reverse=True)
+    assert any(s.startswith("Among the well-being factors") for s in result["insights"])
+    assert any(s.startswith("Among the context variables") for s in result["insights"])
 
 
 # ----------------------------------------------------------------- filters

@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from .variables import REGISTRY, ROLE_WELLBEING
+
 CAUSATION_NOTE = "These results describe associations in the selected data and do not establish causation."
 
 # Words/phrases that would claim causation (rule 3). Matched as whole words, case-insensitive.
@@ -42,39 +44,54 @@ def fmt_num(value: Optional[float], digits: int = 2) -> str:
     return "n/a" if value is None else f"{value:.{digits}f}"
 
 
+def fmt_signed(value: Optional[float], digits: int = 2) -> str:
+    """Signed number with a typographic minus sign, e.g. −0.16."""
+    return "n/a" if value is None else f"{value:.{digits}f}".replace("-", "\u2212")
+
+
 def describe_test_result(result: dict) -> str:
-    """One sentence per tested pair: significant, not significant, or not tested."""
+    """One sentence per tested pair: significant, not significant, or not tested.
+
+    Significant results always state the effect size, so a 'significant' result with a tiny
+    effect is never presented as important.
+    """
     x, y = result["x_label"], result["y_label"]
     if result["status"] != "ok":
         return check_language(f"{x} and {y} were not tested: {result['message']}.")
-    stat = f"{result['statistic_name']} = {fmt_num(result['statistic'])}" if result["statistic"] is not None else ""
     test = result["test_label"]
     n = result["n"]
     if result["significant"]:
-        strength = result["effect_label"]
+        stat = f"{result['statistic_name']} = {fmt_num(result['statistic'])}, " if result["statistic"] is not None else ""
+        effect = f"{result['effect_size_name']} = {fmt_signed(result['effect_size'])}, " \
+            if result.get("effect_size") is not None else ""
+        details = f"({test}: {stat}{effect}{p_phrase('adjusted p', result['adjusted_p'])}, n = {n})"
+        if result["effect_label"] == "negligible":
+            return check_language(f"{x} showed a statistically significant but negligible association with {y} "
+                                  f"{details}.")
         direction = f" {result['direction']}" if result.get("direction") else ""
-        detail = f"{test}: {stat}, " if stat else f"{test}, "
-        sentence = (f"{x} showed a {strength}{direction} association with {y} "
-                    f"({detail}{p_phrase('adjusted p', result['adjusted_p'])}, n = {n})")
-        if strength == "negligible":
-            sentence += ", although the effect size is negligible"
-        return check_language(sentence + ".")
+        return check_language(f"{x} showed a {result['effect_label']}{direction} association with {y} {details}.")
     return check_language(f"No statistically significant association was found between {x} and {y} "
                           f"({test}, {p_phrase('adjusted p', result['adjusted_p'])}, n = {n}).")
 
 
-def group_comparison_sentence(result: dict, outcome_group_names: tuple = ("group 1", "group 0")) -> Optional[str]:
-    """Descriptive comparison of the two groups in a Mann-Whitney test (medians and means)."""
-    if result.get("test") != "mann_whitney" or len(result.get("groups", [])) != 2:
-        return None
-    g1, g0 = result["groups"]
-    if g1["n"] == 0 or g0["n"] == 0:
-        return None
-    variable = result["x_label"] if result.get("value_variable") == result["x"] else result["y_label"]
+def describe_group_difference(result: dict, group1: str, group0: str) -> str:
+    """Plain-language direction for a significant Mann-Whitney result, with the effect size, e.g.
+    'Employees who left reported lower Job Satisfaction than those who stayed (Mann-Whitney U,
+    rank-biserial r = −0.16, small, adjusted p < 0.001, n = 1470).'
+    Rank-biserial r > 0 means higher values in group 1 (the coded-1 group, e.g. 'Left').
+    Any other result falls back to describe_test_result."""
+    if result.get("test") != "mann_whitney" or result["status"] != "ok" or not result["significant"] \
+            or not result.get("effect_size"):
+        return describe_test_result(result)
+    value_name = result.get("value_variable")
+    label = result["x_label"] if value_name == result["x"] else result["y_label"]
+    variable = REGISTRY.get(value_name)
+    verb = "reported" if variable is not None and variable.role == ROLE_WELLBEING else "had"
+    comparison = "higher" if result["effect_size"] > 0 else "lower"
     return check_language(
-        f"{variable}: median {fmt_num(g1['median'], 1)} (mean {fmt_num(g1['mean'])}, n = {g1['n']}) for "
-        f"{outcome_group_names[0]} vs median {fmt_num(g0['median'], 1)} (mean {fmt_num(g0['mean'])}, n = {g0['n']}) "
-        f"for {outcome_group_names[1]}.")
+        f"{group1} {verb} {comparison} {label} than {group0} (Mann-Whitney U, rank-biserial r = "
+        f"{fmt_signed(result['effect_size'])}, {result['effect_label']}, "
+        f"{p_phrase('adjusted p', result['adjusted_p'])}, n = {result['n']}).")
 
 
 def group_rate_sentence(variable_label: str, level_label: str, rate: Optional[float], n: int,
@@ -86,20 +103,45 @@ def group_rate_sentence(variable_label: str, level_label: str, rate: Optional[fl
                           f"{rate:.1f}% (n = {n}).")
 
 
-def ranking_sentence(results: list, outcome_label: str) -> Optional[str]:
-    """Answer 'which factors relate most strongly to Y?': sort by absolute effect size and
-    show significance alongside (significance alone would favour large samples)."""
-    tested = [r for r in results if r["status"] == "ok" and r["effect_size"] is not None]
-    if not tested:
+RANKING_GROUPS = (("wellbeing", "well-being factors (the five survey items and OverTime)"),
+                  ("context", "context variables"))
+RANKING_NOTE = ("Rankings compare absolute effect sizes from different tests (rank-biserial r, φ); they show relative "
+                "strength within each group, not a formal comparison between factors.")
+
+
+def build_rankings(tests: list, outcome: str) -> dict:
+    """'Which factors relate most strongly to the outcome?' — rank by absolute effect size, with
+    significance shown alongside, separately for the well-being factors and the context
+    variables. Only each factor's primary test is ranked (not supplementary or level-difference
+    chi-square tests), so every factor appears once."""
+    groups = {"wellbeing": [], "context": []}
+    for t in tests:
+        if t["status"] != "ok" or t.get("effect_size") is None or t.get("purpose") in ("any_level_difference",):
+            continue
+        factor = t["x"] if t["y"] == outcome else t["y"]
+        label = t["x_label"] if factor == t["x"] else t["y_label"]
+        variable = REGISTRY.get(factor)
+        group = "wellbeing" if variable is not None and variable.role == ROLE_WELLBEING else "context"
+        groups[group].append({"factor": factor, "label": label, "test_label": t["test_label"],
+                              "effect_size_name": t["effect_size_name"], "effect_size": t["effect_size"],
+                              "abs_effect": abs(t["effect_size"]), "effect_label": t["effect_label"],
+                              "adjusted_p": t["adjusted_p"], "significant": t["significant"]})
+    for rows in groups.values():
+        rows.sort(key=lambda r: r["abs_effect"], reverse=True)
+    return groups
+
+
+def ranking_sentence(rows: list, outcome_label: str, group_title: str) -> Optional[str]:
+    if not rows:
         return None
-    ranked = sorted(tested, key=lambda r: abs(r["effect_size"]), reverse=True)
-    parts = []
-    for r in ranked:
-        factor = r["x_label"] if r["y_label"] == outcome_label else r["y_label"]
-        flag = "significant" if r["significant"] else "not significant"
-        parts.append(f"{factor} (|{r['effect_size_name']}| = {abs(r['effect_size']):.2f}, {flag})")
-    return check_language(f"Ranked by absolute effect size, the factors most strongly related to {outcome_label} "
-                          f"were: " + "; ".join(parts) + ".")
+    parts = [f"{r['label']} (|{r['effect_size_name']}| = {r['abs_effect']:.2f}, "
+             f"{'significant' if r['significant'] else 'not significant'})" for r in rows]
+    return check_language(f"Among the {group_title}, ranked by absolute effect size, the associations with "
+                          f"{outcome_label} were: " + "; ".join(parts) + ".")
+
+
+def ranking_sentences(rankings: dict, outcome_label: str) -> list:
+    return [s for key, title in RANKING_GROUPS if (s := ranking_sentence(rankings.get(key, []), outcome_label, title))]
 
 
 def finalize(sentences: list) -> list:

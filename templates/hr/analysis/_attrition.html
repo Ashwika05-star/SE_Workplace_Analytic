@@ -1,4 +1,5 @@
 {% from "partials/components.html" import kpi_card, data_table, stat_badge %}
+{% from "hr/analysis/_macros.html" import rankings_tables %}
 {% set a = result.metrics.attrition %}
 <div class="row g-3 mb-4">
   <div class="col-sm-4">{{ kpi_card("Employees", a.n) }}</div>
@@ -17,7 +18,7 @@
   </div>
   <div class="col-xl-6">
     {% call data_table(["Factor", ("Left: median (mean)", "numeric"), ("Stayed: median (mean)", "numeric")], title="Stayed vs left comparison", compact=True) %}
-      {% for t in result.tests if t.test == "mann_whitney" and t.groups|length == 2 %}
+      {% for t in result.tests if t.test == "mann_whitney" and t.groups|length == 2 and t.purpose != "any_level_difference" %}
         <tr><td>{{ t.x_label }}</td>
           <td class="table-numeric">{{ t.groups[0].median|num(1) }} ({{ t.groups[0].mean|num }}) <span class="small-text text-muted">n={{ t.groups[0].n }}</span></td>
           <td class="table-numeric">{{ t.groups[1].median|num(1) }} ({{ t.groups[1].mean|num }}) <span class="small-text text-muted">n={{ t.groups[1].n }}</span></td></tr>
@@ -25,6 +26,7 @@
     {% endcall %}
   </div>
 </div>
+{% if result.rankings %}{{ rankings_tables(result.rankings, "Attrition") }}{% endif %}
 {% if result.stratified and result.stratified.tests %}
 <div class="mb-4">
 {% call data_table(["Job level", "Test", "Statistic", ("Raw p", "numeric"), ("Adjusted p", "numeric"), "Effect size", "Significant", ("n", "numeric")],

@@ -1,4 +1,5 @@
-{% from "partials/components.html" import card, data_table, definition_list %}
+{% from "partials/components.html" import card, data_table, definition_list, stat_badge %}
+{% from "hr/analysis/_macros.html" import rankings_tables %}
 {% set m = result.metrics %}
 <div class="row g-4 mb-4">
   <div class="col-lg-5">
@@ -26,5 +27,19 @@
       ("n", m.validation_check.n),
     ]) }}
   {% endcall %}
+</div>
+{% endif %}
+{% if result.rankings %}{{ rankings_tables(result.rankings, result.tests[0].y_label if result.tests else "Performance Rating") }}{% endif %}
+{% if result.supplementary %}
+<div class="mb-4">
+{% call data_table(["Factor", "Spearman ρ", ("Raw p", "numeric"), "Label", ("n", "numeric")],
+                   title="Supplementary statistic — not part of the correction family (with a two-value rating, Spearman ρ carries the same information as Mann-Whitney)", compact=True) %}
+  {% for t in result.supplementary %}
+    <tr><td>{{ t.x_label }}</td>
+      {% if t.status == "ok" %}<td>{{ t.effect_size|num }}</td><td class="table-numeric">{{ t.p_value|pval }}</td><td>{{ t.effect_label }}</td>
+      {% else %}<td colspan="3" class="small-text">{{ t.message }}</td>{% endif %}
+      <td class="table-numeric">{{ t.n }}</td></tr>
+  {% endfor %}
+{% endcall %}
 </div>
 {% endif %}

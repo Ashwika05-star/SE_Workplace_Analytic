@@ -25,7 +25,7 @@ from app_core import create_app  # noqa: E402
 from controllers.analysis_controller import AnalysisController, analysis_settings  # noqa: E402
 
 OUTPUT_DIR = ROOT / "research_outputs"
-TEST_COLUMNS = ["x_label", "y_label", "test_label", "n", "statistic_name", "statistic", "p_value", "adjusted_p",
+TEST_COLUMNS = ["x_label", "y_label", "test_label", "purpose", "n", "statistic_name", "statistic", "p_value", "adjusted_p",
                 "significant", "effect_size_name", "effect_size", "effect_label", "direction", "status", "message"]
 
 
@@ -50,6 +50,15 @@ def export_csvs(results: dict) -> list:
     for name, result in results.items():
         if result["tests"]:
             save(pd.DataFrame(result["tests"])[TEST_COLUMNS], f"{name}_tests.csv")
+    for name in ("attrition", "performance"):
+        rankings = results[name].get("rankings") or {}
+        rows = [dict(group=group, rank=i, **{k: r[k] for k in ("label", "effect_size_name", "abs_effect",
+                                                                 "effect_label", "adjusted_p", "significant")})
+                for group in ("wellbeing", "context") for i, r in enumerate(rankings.get(group, []), start=1)]
+        if rows:
+            save(pd.DataFrame(rows), f"{name}_rankings.csv")
+    if results["performance"].get("supplementary"):
+        save(pd.DataFrame(results["performance"]["supplementary"])[TEST_COLUMNS], "performance_supplementary_spearman.csv")
     wb = results["wellbeing"]["metrics"]
     save(pd.DataFrame([{k: d.get(k) for k in ("label", "n", "missing", "mean", "median", "sd", "min", "max")}
                        for d in wb["items"] + [wb["wbi"]]]), "wellbeing_descriptives.csv")
@@ -112,6 +121,21 @@ def markdown_report(results: dict, meta: dict) -> str:
                          f"{t['statistic_name']} = {_n(t['statistic'])} | {fmt_p(t['p_value'])} | "
                          f"{fmt_p(t['adjusted_p'])} | {t['effect_size_name']} = {_n(t['effect_size'])} | "
                          f"{t['effect_label']} | {t['n']} | {describe_test_result(t)} |")
+        for key, title in (("wellbeing", "well-being factors (five survey items and OverTime)"),
+                           ("context", "context variables")):
+            ranked = (result.get("rankings") or {}).get(key) or []
+            if ranked:
+                lines += ["", f"**Ranked by absolute effect size — {title}**", "",
+                          "| Rank | Factor | Effect size | Label | Adjusted p | Significant |", "|---|---|---|---|---|---|"]
+                lines += [f"| {i} | {r['label']} | |{r['effect_size_name']}| = {_n(r['abs_effect'])} | {r['effect_label']} | "
+                          f"{fmt_p(r['adjusted_p'])} | {'yes' if r['significant'] else 'no'} |"
+                          for i, r in enumerate(ranked, start=1)]
+        if result.get("supplementary"):
+            lines += ["", "**Supplementary statistic — not part of the correction family** (with a two-value rating, "
+                      "Spearman ρ carries the same information as the Mann-Whitney test)", "",
+                      "| Factor | Spearman ρ | Raw p | Label | n |", "|---|---|---|---|---|"]
+            lines += [f"| {t['x_label']} | {_n(t['effect_size'])} | {fmt_p(t['p_value'])} | {t['effect_label']} | {t['n']} |"
+                      for t in result["supplementary"]]
         lines += ["", "**All generated insights for this analysis**", ""] + [f"- {s}" for s in result["insights"]] + [""]
     lines += ["## Other analyses (insights)", ""]
     for name in ("wellbeing", "correlation", "department"):

@@ -60,6 +60,21 @@ def descriptive_tables(result: dict) -> list:
                        "rows": [[d["department"], d["n"]] + (["insufficient responses"] * 4 if d["hidden"] else
                                 [_n(d.get("wbi_mean")), _n(d.get("performance_mean")), _n(d.get("attrition_rate"), 1),
                                  _n(d.get("overtime_percent"), 1)]) for d in m["departments"]]})
+    for key, title in (("wellbeing", "well-being factors (five survey items and OverTime)"),
+                       ("context", "context variables")):
+        rows = (result.get("rankings") or {}).get(key) or []
+        if rows:
+            tables.append({"title": f"Ranked by absolute effect size: {title}",
+                           "header": ["Rank", "Factor", "Effect size", "Label", "Adjusted p", "Significant"],
+                           "rows": [[i, r["label"], f"|{r['effect_size_name']}| = {_n(r['abs_effect'])}", r["effect_label"],
+                                     fmt_p(r["adjusted_p"]), "yes" if r["significant"] else "no"]
+                                    for i, r in enumerate(rows, start=1)]})
+    if result.get("supplementary"):
+        tables.append({"title": "Supplementary statistic — not part of the correction family (Spearman ρ with "
+                                "the two-value performance rating)",
+                       "header": ["Factor", "Spearman ρ", "Raw p", "Label", "n"],
+                       "rows": [[t["x_label"], _n(t["effect_size"]), fmt_p(t["p_value"]), t["effect_label"], t["n"]]
+                                for t in result["supplementary"]]})
     return tables
 
 

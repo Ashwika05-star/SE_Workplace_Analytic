@@ -20,6 +20,57 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 
 ---
 
+## Post-review statistical corrections (2026-10-08)
+
+Applied after reviewing `research_outputs/phase4_results.md`. CLAUDE.md Sections 9.3 and 9.7 were updated to match.
+Tests: 362 passed (also with RuntimeWarning/DeprecationWarning as errors).
+
+1. **Attrition × each ordinal well-being item: Mann-Whitney U AND chi-square, both in the one family.**
+   *Why:* Mann-Whitney only detects an ordered trend (leavers scoring generally lower or higher). Attrition can
+   differ between levels without a steady trend (e.g. only the lowest level stands out); the chi-square test of the
+   4×2 level × Attrition table (Cramér's V, with the >20%-expected-below-5 warning) detects that. Both are always
+   reported and corrected together, so neither can be picked after seeing the results. The UI shows the reason
+   "Mann-Whitney tests for an ordered trend; chi-square tests whether attrition rates differ across levels at all,
+   which also detects non-monotonic patterns." Rankings use the Mann-Whitney test, so each factor appears once.
+   (`AttritionAnalysis.analyze_relationships`, new `reason` argument in `StatisticalAnalysis.test_significance`,
+   each test now carries `purpose`: primary / ordered_trend / any_level_difference / supplementary.)
+2. **Observed attrition rate for every level** of every factor in the insights (tables and PDFs already listed all
+   levels). *Why:* showing only the lowest and highest level hid middle levels and non-monotonic patterns.
+3. **Plain-language direction for significant Mann-Whitney results**, with the effect size, e.g. "Employees who left
+   reported lower Job Satisfaction than those who stayed (Mann-Whitney U, rank-biserial r = −0.16, small, adjusted
+   p < 0.001, n = 1470)." Survey items use "reported", context variables "had". Performance uses "Employees rated 4
+   … than those rated 3". *Why:* "a small negative association" did not say which group was higher. All significant
+   sentences now include the effect size. The forbidden-words check still runs on every sentence.
+4. **Significant but negligible wording**: "X showed a statistically significant but negligible association with Y
+   (…)" — "negligible" appears once (previously "a negligible association …, although the effect size is negligible").
+5. **Rankings split into two groups** — the six well-being factors (five items + OverTime) and the context variables
+   (Years at Company, Distance from Home, Training Times Last Year …) — in the insights, the result pages (two
+   ranking tables), the HR PDF and the research export (`*_rankings.csv`). *Why:* the research question is about
+   well-being factors; mixing in context variables such as tenure (the strongest overall) hid the well-being order.
+   A note explains that the rankings compare effect sizes from different tests.
+6. **Performance with exactly two rating values**: Mann-Whitney U stays in the correction family; Spearman ρ is a
+   supplementary statistic **outside** the family, labelled as such (insight, result-page table, PDF table,
+   `performance_supplementary_spearman.csv`). *Why:* with a binary outcome Spearman carries the same information as
+   Mann-Whitney, so counting both double-counted every factor in the correction.
+
+### Which results changed (IBM data, BH correction, α = 0.05)
+- **New finding — Work-Life Balance:** the new chi-square test is significant (χ² p = 0.001, adjusted p = 0.001,
+  Cramér's V = 0.11, small) while its Mann-Whitney stays not significant (adjusted p = 0.055). Attrition is 31.2% at
+  level 1 (Bad) versus 14–18% at levels 2–4: a non-monotonic pattern the trend test cannot see.
+- **Chi-square also significant** for Environment Satisfaction (V = 0.12), Job Satisfaction (V = 0.11) and Job
+  Involvement (V = 0.14); **not significant** for Relationship Satisfaction (V = 0.06, adjusted p = 0.155).
+- **Attrition family grew from 8 to 13 tests**, so adjusted p-values rose slightly; no significance decision changed
+  for the original 8 tests (e.g. Work-Life Balance Mann-Whitney 0.053 → 0.055, Relationship Satisfaction 0.102 → 0.111).
+- **Performance family shrank from 15 to 8 tests** (Spearman removed); adjusted p-values changed slightly
+  (e.g. Environment Satisfaction 0.784 → 0.836); still nothing significant.
+- **Rankings** — well-being factors vs Attrition: OverTime (φ = 0.25), Job Involvement (0.17), Job Satisfaction
+  (0.16), Environment Satisfaction (0.15) significant; Work-Life Balance (0.07) and Relationship Satisfaction (0.06)
+  not significant on the trend test. Context: Years at Company (0.30), Distance from Home (0.12).
+- Unchanged: attrition rate 16.1%, Cronbach's alpha 0.002, every effect size of the original tests, the department
+  and correlation analyses.
+
+---
+
 ## Phase 10 — REST API for external frontends
 
 ### What was built

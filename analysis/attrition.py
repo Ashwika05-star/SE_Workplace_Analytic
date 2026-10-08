@@ -6,16 +6,23 @@ from .base import Analysis
 from .common import rate
 from .insights import (
     CAUSATION_NOTE,
+    RANKING_NOTE,
+    build_rankings,
     check_language,
-    describe_test_result,
-    group_comparison_sentence,
+    describe_group_difference,
     group_rate_sentence,
-    ranking_sentence,
+    ranking_sentences,
 )
 from .variables import WELLBEING_ITEMS, get
 
 FACTORS = (*WELLBEING_ITEMS, "overtime", "years_at_company", "distance_from_home")
 LEVEL_FACTORS = (*WELLBEING_ITEMS, "overtime")  # discrete levels -> a rate per level
+
+# For every ordinal well-being item BOTH tests are run and both are in the one correction family.
+# They answer different questions, so neither is ever chosen over the other based on the results.
+ITEM_TEST_REASON = ("Mann-Whitney tests for an ordered trend; chi-square tests whether attrition rates differ "
+                    "across levels at all, which also detects non-monotonic patterns.")
+LEFT, STAYED = "Employees who left", "those who stayed"
 
 
 class AttritionAnalysis(Analysis):
@@ -29,7 +36,7 @@ class AttritionAnalysis(Analysis):
         factor = self.settings.get("stratify_factor")
         if factor and result["inferential"]:
             result["stratified"] = self.stratify_by_job_level(factor)
-            sentences = [check_language(f"Within Job Level {row['level']}: {describe_test_result(row)}")
+            sentences = [check_language(f"Within Job Level {row['level']}: {describe_group_difference(row, LEFT, STAYED)}")
                          for row in result["stratified"]["tests"]]
             result["insights"] = result["insights"][:-1] + sentences + [CAUSATION_NOTE]
             result["notes"].append(result["stratified"]["note"])
@@ -76,8 +83,39 @@ class AttritionAnalysis(Analysis):
         return metrics
 
     def analyze_relationships(self) -> list:
+        """One family: for each well-being item a Mann-Whitney test (ordered trend) AND a chi-square
+        test of the level × Attrition table (any difference between levels); for OverTime and the
+        context variables the test chosen from their measurement levels."""
         outcome = get("attrition")
-        return [self.stats.test_significance(self.df, get(f), outcome) for f in self._factors()]
+        tests = []
+        for factor in self._factors():
+            variable = get(factor)
+            if factor in WELLBEING_ITEMS:
+                trend = self.stats.test_significance(self.df, variable, outcome, test="mann_whitney",
+                                                     reason=ITEM_TEST_REASON)
+                trend["purpose"] = "ordered_trend"
+                levels = self.stats.test_significance(self.df, variable, outcome, test="chi_square",
+                                                      reason=ITEM_TEST_REASON)
+                levels["purpose"] = "any_level_difference"
+                levels["test_label"] = "Chi-square test of independence (levels × Attrition)"
+                tests += [trend, levels]
+            else:
+                test = self.stats.test_significance(self.df, variable, outcome)
+                test["purpose"] = "primary"
+                tests.append(test)
+        return tests
+
+    def build_rankings(self, result: dict) -> dict:
+        return build_rankings(result["tests"], "attrition")
+
+    def extra_notes(self, result: dict) -> list:
+        notes = []
+        if any(t.get("purpose") == "any_level_difference" for t in result["tests"]):
+            notes.append("Each well-being item is tested twice, both in the same correction family: "
+                         + ITEM_TEST_REASON)
+        if result["tests"]:
+            notes.append(RANKING_NOTE)
+        return notes
 
     def build_charts(self, result: dict) -> list:
         a = result["metrics"]["attrition"]
@@ -106,18 +144,10 @@ class AttritionAnalysis(Analysis):
         sentences = []
         if a["n"]:
             sentences.append(f"The observed attrition rate was {a['rate']:.1f}% ({a['left']} of {a['n']} employees left).")
+        # The observed rate at EVERY level of every factor (not only the extremes).
         for row in result["metrics"]["rates_by_level"]:
-            if row["variable"] == "overtime":
-                sentences += [group_rate_sentence("OverTime", lv["label"], lv["rate"], lv["n"]) for lv in row["levels"]]
-            elif row["levels"]:
-                for lv in (row["levels"][0], row["levels"][-1]):
-                    sentences.append(group_rate_sentence(row["label"], lv["label"], lv["rate"], lv["n"]))
+            sentences += [group_rate_sentence(row["label"], lv["label"], lv["rate"], lv["n"]) for lv in row["levels"]]
         for test in result["tests"]:
-            sentences.append(describe_test_result(test))
-            comparison = group_comparison_sentence(test, ("employees who left", "employees who stayed"))
-            if comparison and test["status"] == "ok":
-                sentences.append(comparison)
-        ranking = ranking_sentence(result["tests"], "Attrition")
-        if ranking:
-            sentences.append(ranking)
+            sentences.append(describe_group_difference(test, LEFT, STAYED))
+        sentences += ranking_sentences(result.get("rankings", {}), "Attrition")
         return sentences

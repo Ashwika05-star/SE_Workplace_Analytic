@@ -60,6 +60,9 @@ class Analysis(ABC):
         else:
             result["tests"] = self.stats.apply_family_correction(self.analyze_relationships())
             result["inferential"] = True
+            rankings = self.build_rankings(result)
+            if rankings is not None:
+                result["rankings"] = rankings
         result["notes"].extend(self.extra_notes(result))
         result["charts"] = self.build_charts(result)
         result["insights"] = finalize(self.generate_insights(result))
@@ -77,6 +80,10 @@ class Analysis(ABC):
     @abstractmethod
     def generate_insights(self, result: dict) -> list:
         """Rule-based sentences (DFD 4.5)."""
+
+    def build_rankings(self, result: dict):
+        """Optional: rank factors by absolute effect size (attrition, performance)."""
+        return None
 
     def build_charts(self, result: dict) -> list:
         return []
