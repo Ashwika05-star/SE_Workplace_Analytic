@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import page_header, data_table %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+{{ page_header("Reports", "PDF reports generated from saved analysis results. Generate one from any result page.") }}
+{% call data_table(["Generated", "Analysis result", "By", ("", "end")], is_empty=not reports, empty_message="No reports yet. Open a saved analysis result and choose “Generate report”.") %}
+  {% for r in reports %}
+    <tr><td>{{ r.created_at|dt }}</td>
+      <td><a href="{{ url_for('hr.analysis_result', result_id=r.analysis_result_id) }}">Result #{{ r.analysis_result_id }}</a></td>
+      <td>{{ r.generator_name }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.report_download', report_id=r.id) }}">Download PDF</a></td></tr>
+  {% endfor %}
+{% endcall %}
+{% endblock %}

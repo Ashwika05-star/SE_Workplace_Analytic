@@ -134,5 +134,16 @@ All routes `@role_required("employee")` and use only the logged-in user's own re
 | View performance summary | `GET /employee/performance` | employee/performance.html | `DashboardController.employee_dashboard` | `PerformanceReview` | test_performance_summary |
 | Access control | all `/employee/*` | errors/403.html | `role_required("employee")` | — | test_employee_pages_are_employee_only |
 
+## Phase 8 — Reports (Section 12)
+
+Controller = `ReportController` (controllers/report_controller.py); PDF builders in `reports/` (ReportLab +
+Matplotlib, no Flask/DB): `pdf_builder.py`, `static_charts.py`, `hr_report.py`, `employee_report.py`.
+
+| Use case / diagram message | Route (boundary) | Template | Controller method | Builder / model | Tests (tests/test_reports.py) |
+|---|---|---|---|---|---|
+| requestReport (HR analysis) | `POST /hr/analysis/results/<id>/report` | hr/analysis_result.html (button) | `request_report("hr_analysis")` → `compile_results_and_insights` → `save_report_record` | `build_hr_report`, `render_chart`; `Report` (D5) | test_compile_results_and_insights_contains_required_sections, test_hr_report_pdf_generated_and_recorded, test_hr_report_for_every_analysis_type, test_limitations_mention_limited_performance_variance, test_survey_source_report |
+| List / download HR reports | `GET /hr/reports`, `GET /hr/reports/<id>/download` | hr/reports.html | `list_reports`, `report_for_download` | `Report` | test_reports_page_lists_hr_reports, test_hr_report_downloads_are_hr_only, test_missing_report_is_404 |
+| Personal report (employee) | `POST /employee/report`, `GET /employee/reports/<id>/download` | employee/dashboard.html (button + list) | `request_report("employee_personal")`, `report_for_download` | `build_employee_report`; `Report` | test_employee_personal_report, test_employee_cannot_access_another_employees_report, test_employee_cannot_generate_hr_report |
+
 ### Not yet implemented (later phases)
-Reports (8), hardening (9), REST API (10).
+Hardening (9), REST API (10).

@@ -1,7 +1,7 @@
 """HR Manager blueprint."""
 from datetime import date
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 
 from analysis import ANALYSIS_CLASSES, ANALYSIS_DESCRIPTIONS
@@ -9,6 +9,7 @@ from controllers.analysis_controller import AnalysisController
 from controllers.dashboard_controller import DashboardController
 from controllers.dataset_controller import DatasetController
 from controllers.employee_controller import EmployeeController
+from controllers.report_controller import ReportController
 from forms.common import ConfirmForm
 from forms.analysis_forms import ANY, AnalysisForm
 from forms.dataset_forms import CleaningForm, DatasetUploadForm
@@ -139,7 +140,7 @@ def analysis_result(result_id: int):
     if saved is None:
         abort(404)
     return render_template("hr/analysis_result.html", saved=saved, result=saved["results"],
-                           insights=saved["insights"])
+                           insights=saved["insights"], confirm_form=ConfirmForm())
 
 
 # -------------------------------------------------------------- employees
@@ -245,3 +246,31 @@ def feedback_reviewed(feedback_id: int):
     if ConfirmForm().validate_on_submit():
         _flash(EmployeeController().mark_feedback_reviewed(feedback_id))
     return redirect(url_for("hr.feedback"))
+
+
+# ---------------------------------------------------------------- reports
+@hr_bp.route("/analysis/results/<int:result_id>/report", methods=["POST"])
+@role_required(ROLE_HR)
+def analysis_report(result_id: int):
+    if not ConfirmForm().validate_on_submit():
+        return redirect(url_for("hr.analysis_result", result_id=result_id))
+    result = ReportController().request_report("hr_analysis", current_user.id, analysis_result_id=result_id)
+    _flash(result)
+    if not result.success:
+        return redirect(url_for("hr.analysis_result", result_id=result_id))
+    return redirect(url_for("hr.reports"))
+
+
+@hr_bp.route("/reports")
+@role_required(ROLE_HR)
+def reports():
+    return render_template("hr/reports.html", reports=ReportController().list_reports(current_user.id))
+
+
+@hr_bp.route("/reports/<int:report_id>/download")
+@role_required(ROLE_HR)
+def report_download(report_id: int):
+    path, problem = ReportController().report_for_download(report_id, current_user.id)
+    if path is None:
+        abort(404 if problem == "not_found" else 403)
+    return send_file(path, mimetype="application/pdf", as_attachment=True, download_name=path.name)

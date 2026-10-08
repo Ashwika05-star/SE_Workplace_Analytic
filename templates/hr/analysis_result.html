@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, alert, insights_panel, chart_container, definition_list %}
+{% from "partials/components.html" import page_header, card, alert, insights_panel, chart_container, definition_list, post_button %}
 {% from "hr/analysis/_macros.html" import tests_table %}
 {% block title %}{{ result.title }}{% endblock %}
 {% block content %}
 {% call page_header(result.title ~ " — result #" ~ saved.id, result.data_source_label) %}
+  {{ post_button(url_for('hr.analysis_report', result_id=saved.id), "Generate report (PDF)", confirm_form, "primary") }}
   <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.analysis_run', analysis_type=result.analysis_type) }}">Run again</a>
   <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_results') }}">All results</a>
 {% endcall %}

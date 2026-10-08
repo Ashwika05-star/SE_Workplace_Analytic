@@ -12,11 +12,42 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 5 | HR analysis pages | Done | 2026-10-08 | `3004df0` | 249 passed |
 | 6 | HR dashboard + employee management | Done | 2026-10-08 | `b73b0ff` | 274 passed |
 | 7 | Employee module | Done | 2026-10-08 | `ac6eb88` | 298 passed |
-| 8 | Reports | Not started | — | — | — |
+| 8 | Reports | Done | 2026-10-08 | `f4772ab` | 312 passed |
 | 9 | Hardening | Not started | — | — | — |
 | 10 | REST API for external frontends | Not started | — | — | — |
 
-**Next phase: 8 — Reports.**
+**Next phase: 9 — Hardening.**
+
+---
+
+## Phase 8 — Reports
+
+### What was built
+- `reports/pdf_builder.py` (styles, themed tables, key-value blocks, page-number footer),
+  `reports/static_charts.py` (Matplotlib Agg: bar, grouped bar, heatmap — same data and THEME as the web
+  charts), `reports/hr_report.py`, `reports/employee_report.py`.
+- **HR analysis report** from any saved result: title page (organisation, analysis, source, date, generated
+  by), methodology (source, dataset or period, n, filters, cleaning summary, tests used, α, correction,
+  who/when), notes, descriptive tables per analysis type, test results table (test, statistic, raw p,
+  adjusted p, effect size, label), charts titled with source and n, insights ending with the causation
+  note, limitations (synthetic IBM data or small survey samples; association not causation; limited
+  PerformanceRating variance when detected; low Cronbach's alpha when detected).
+- **Employee personal report**: profile, latest WBI, survey history table, performance reviews.
+- `ReportController`: `request_report`, `compile_results_and_insights`, `save_report_record`, plus
+  `report_for_download` (access check) and `list_reports`. Every PDF is saved in `generated_reports/` and
+  recorded in `reports`.
+- UI: "Generate report (PDF)" on every analysis result page (now that reports exist), HR "Reports" page,
+  employee "Download my personal report (PDF)" button and list of previous reports.
+- Tests: 14 new in `tests/test_reports.py` (PDF text checked by decoding the content streams); 312 total.
+- Smoke test on real data: HR report for the IBM attrition result (5 pages) and the demo employee's
+  personal report generated over HTTP; chart images inspected.
+
+### Deviations / decisions
+- **Access rules**: HR analysis reports — HR only. Personal reports — only the employee they belong to
+  (HR and admin get 403). Admin has no report access (Section 5: admin is not HR analytics).
+- **Reports are generated from saved results**, so a report always matches the result page it came from.
+- **PDF charts are redrawn with Matplotlib** from the saved chart data (not screenshots of Plotly), using the
+  same THEME colours.
 
 ---
 

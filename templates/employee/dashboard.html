@@ -1,8 +1,10 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, definition_list, empty_state, kpi_card, data_table, alert, chart_container %}
+{% from "partials/components.html" import page_header, card, definition_list, empty_state, kpi_card, data_table, alert, chart_container, post_button %}
 {% block title %}My dashboard{% endblock %}
 {% block content %}
-{{ page_header("My dashboard") }}
+{% call page_header("My dashboard") %}
+  {% if d.employee %}{{ post_button(url_for('employee.report'), "Download my personal report (PDF)", confirm_form, "primary") }}{% endif %}
+{% endcall %}
 {% set e = d.employee %}
 <div class="row g-4 mb-4">
   <div class="col-lg-6">
@@ -45,6 +47,13 @@
 {% call data_table(["Period", "Rating", "Comments"], title="Performance reviews", is_empty=not d.reviews, empty_message="No reviews yet.") %}
   {% for r in d.reviews %}<tr><td>{{ r.review_period }}</td><td>{{ r.rating }}</td><td class="small-text">{{ r.comments or "—" }}</td></tr>{% endfor %}
 {% endcall %}
+{% if reports %}
+<div class="mt-4">
+{% call data_table(["Generated", ("", "end")], title="Your previous reports", compact=True) %}
+  {% for r in reports %}<tr><td>{{ r.created_at|dt }}</td><td class="text-end"><a href="{{ url_for('employee.report_download', report_id=r.id) }}">Download</a></td></tr>{% endfor %}
+{% endcall %}
+</div>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>
