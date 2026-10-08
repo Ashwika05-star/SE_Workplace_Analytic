@@ -18,6 +18,7 @@ def app(tmp_path):
     # File output goes to a per-test temporary folder, never the real backups/ or uploads/.
     app.config["BACKUP_DIR"] = tmp_path / "backups"
     app.config["UPLOAD_DIR"] = tmp_path / "uploads"
+    app.config["REPORT_DIR"] = tmp_path / "reports"
     with app.app_context():
         seed_core()
         dept = db.session.scalar(db.select(Department).filter_by(name="Sales"))
