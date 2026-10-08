@@ -173,5 +173,20 @@ Matplotlib, no Flask/DB): `pdf_builder.py`, `static_charts.py`, `hr_report.py`, 
 | Employee | Personal report | `/employee/report`, `/employee/reports/<id>/download` | ReportController | Report (D5) | reports/employee_report |
 | Researcher | Export results for the paper | `scripts/run_analysis.py` | AnalysisController | D3 | all analysis classes |
 
-### Not yet implemented (later phases)
-REST API (10).
+## Phase 10 — REST API for external frontends
+
+Blueprint `routes/api.py` at `/api/v1` (documented in docs/api.md). It calls the same controllers as the HTML
+routes; only the transport differs. Tests: tests/test_api.py.
+
+| Module | Endpoints | Controller methods | Tests |
+|---|---|---|---|
+| Auth | `POST /auth/token`, `GET /auth/me` | `AuthenticationController.issue_api_token`, `verify_api_token` | test_token_login_and_me, test_token_login_rejects_bad_password_and_inactive_user, test_missing_invalid_and_expired_tokens, test_token_of_deactivated_user_stops_working, test_session_login_also_works_for_api, test_session_requests_that_change_data_need_csrf_header |
+| Employees | `GET/POST /employees`, `GET/PUT/DELETE /employees/<id>`, `POST /employees/<id>/reviews`, `GET /feedback` | `EmployeeController.*` | test_employees_create_list_update_review, test_feedback_inbox_via_api |
+| Surveys | `GET /surveys/current`, `POST /surveys`, `GET /surveys/mine`, `POST /feedback` | `SurveyController.*`, `DashboardController.employee_dashboard` | test_survey_status_submit_and_history |
+| Datasets | `GET/POST /datasets`, `GET /datasets/<id>`, `POST /datasets/<id>/validate|clean|store|activate` | `DatasetController.*` | test_dataset_upload_clean_store_activate |
+| Analyses | `GET /analyses/types`, `GET/POST /analyses`, `GET /analyses/<id>` | `AnalysisController.start_analysis`, `get_result`, `list_results`, `filter_options` | test_run_and_fetch_analysis |
+| Dashboards | `GET /dashboards/hr`, `GET /dashboards/employee` | `DashboardController.apply_filter`, `employee_dashboard` | test_dashboards_return_kpis_and_chart_json |
+| Reports | `GET/POST /reports`, `GET /reports/<id>/download` | `ReportController.request_report`, `list_reports`, `report_for_download` | test_reports_generate_and_download_with_access_rules |
+| Cross-cutting | role blocking (401/403 JSON), JSON 404, CORS allow-list | `api_roles`, `add_cors_headers`, app error handlers | test_role_blocking, test_unknown_api_url_is_json_404, test_cors_only_for_configured_origins |
+
+All ten phases are implemented.

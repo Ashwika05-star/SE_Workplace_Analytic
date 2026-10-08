@@ -14,9 +14,39 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 | 7 | Employee module | Done | 2026-10-08 | `ac6eb88` | 298 passed |
 | 8 | Reports | Done | 2026-10-08 | `f4772ab` | 312 passed |
 | 9 | Hardening | Done | 2026-10-08 | `6b2df09` | 334 passed |
-| 10 | REST API for external frontends | Not started | — | — | — |
+| 10 | REST API for external frontends | Done | 2026-10-08 | `06c0cde` | 358 passed |
 
-**Next phase: 10 — REST API for external frontends.**
+**All ten phases are complete.** See MORNING_REPORT.md for the summary and verification checklist.
+
+---
+
+## Phase 10 — REST API for external frontends
+
+### What was built
+- `routes/api.py` — 29 JSON endpoints under `/api/v1/` for auth, employees (+ reviews, feedback inbox),
+  surveys (+ feedback), datasets (upload → validate → clean → store → activate), analyses (type, source,
+  filters, survey period, stratification), dashboards (HR KPIs + Plotly chart JSON; employee dashboard) and
+  reports (generate + PDF download). All call the existing controllers.
+- **Auth**: `AuthenticationController.issue_api_token` / `verify_api_token` — itsdangerous
+  `URLSafeTimedSerializer` (salt `api-token-v1`), lifetime `API_TOKEN_MAX_AGE` (default 8 h); the browser
+  session also works. Same role rules as the HTML routes (401 / 403 in JSON).
+- **CSRF**: the API blueprint is exempt from the form CSRF check, but session-cookie requests that change data
+  must send `X-CSRFToken`; bearer-token requests need not (another site cannot attach a bearer token).
+- **CORS**: headers only for origins in `CORS_ORIGINS` (env var, comma-separated; empty by default).
+- JSON error responses for any `/api/...` 403/404/405/413/500.
+- `docs/api.md` with every endpoint and request/response examples captured from the running code.
+- Tests: 24 new in `tests/test_api.py`; 358 total (full suite also passes with RuntimeWarning and
+  DeprecationWarning as errors).
+- Smoke test with curl against the running app on the IBM data (tokens for HR and employee, 13 endpoint checks,
+  401 without auth, no CORS headers by default, an analysis run through the API).
+
+### Deviations / decisions
+- **Token endpoint is exempt from the session CSRF check** (found in testing: a logged-in browser could not
+  obtain a token). It authenticates with username + password itself.
+- **Upload rejected by validation returns 422** (the dataset row is still created, as in the web UI).
+- **Admin functions are not in the API** (Phase 10 lists the modules; admin stays web-only).
+- **Tokens are stateless** (no server-side revocation list); they expire, and stop working as soon as the
+  account is deactivated.
 
 ---
 

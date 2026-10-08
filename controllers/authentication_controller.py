@@ -7,7 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from flask import current_app
 from flask_login import login_user, logout_user
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy.exc import IntegrityError
 
 from app_core.extensions import db
@@ -68,6 +70,38 @@ class AuthenticationController:
 
     def logout(self) -> None:
         logout_user()
+
+    # ------------------------------------------------------- API tokens
+    @staticmethod
+    def _serializer() -> URLSafeTimedSerializer:
+        # The salt keeps API tokens separate from Flask's session cookies, which use the same key.
+        return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="api-token-v1")
+
+    def issue_api_token(self, username: str, password: str) -> AuthResult:
+        """Token login for the REST API: same credential and 'active' checks as the web login,
+        but returns a signed, time-limited token instead of creating a session cookie."""
+        user = self.validate_credentials(username or "", password or "")
+        if user is None:
+            return AuthResult(False, INVALID_CREDENTIALS)
+        if not user.is_active:
+            return AuthResult(False, "This account has been deactivated. Please contact the administrator.")
+        token = self._serializer().dumps({"uid": user.id})
+        user.last_login = now()
+        db.session.commit()
+        data = user.to_dict()
+        data["token"] = token
+        data["expires_in"] = current_app.config["API_TOKEN_MAX_AGE"]
+        return AuthResult(True, "Token issued.", data)
+
+    def verify_api_token(self, token: str) -> Optional[dict]:
+        """Return the active user (as a dict) a token belongs to, or None if it is invalid,
+        expired or the account was deactivated after the token was issued."""
+        try:
+            payload = self._serializer().loads(token, max_age=current_app.config["API_TOKEN_MAX_AGE"])
+        except (SignatureExpired, BadSignature):
+            return None
+        user = db.session.get(User, payload.get("uid"))
+        return user.to_dict() if user is not None and user.is_active else None
 
     @staticmethod
     def dashboard_endpoint(role: str) -> str:

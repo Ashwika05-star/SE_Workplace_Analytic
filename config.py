@@ -36,6 +36,12 @@ class Config:
     WTF_CSRF_ENABLED = True
     TESTING = False
 
+    # REST API (Phase 10). Tokens are signed with SECRET_KEY and expire after this many seconds.
+    API_TOKEN_MAX_AGE = int(os.environ.get("API_TOKEN_MAX_AGE", 8 * 60 * 60))
+    # Browser origins allowed to call the API from another site (CORS), comma-separated,
+    # e.g. "http://localhost:3000". Empty = no cross-origin access at all.
+    CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
+
 
 class TestConfig(Config):
     """In-memory database and CSRF off, so tests are fast and can post forms directly."""
@@ -44,3 +50,4 @@ class TestConfig(Config):
     SECRET_KEY = "test-secret"
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     WTF_CSRF_ENABLED = False
+    CORS_ORIGINS = ["http://localhost:3000"]

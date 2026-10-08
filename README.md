@@ -79,6 +79,17 @@ Research analyses use the IBM HR Analytics dataset (synthetic benchmark data, 14
    *Departments*, *Settings* (α, correction method, minimum sizes, survey open/closed, survey period),
    *Backup & restore* (with automatic safety backup), *Repository* (datasets, table counts, integrity check).
 
+## REST API
+
+A JSON API for external frontends lives under `/api/v1/` (token login with `POST /api/v1/auth/token`,
+or the browser session). Same role rules as the web UI. Cross-origin access is off unless you list origins:
+`export CORS_ORIGINS=http://localhost:3000`. Every endpoint, with request/response examples, is documented in
+[docs/api.md](docs/api.md).
+
+```bash
+curl -X POST http://127.0.0.1:5001/api/v1/auth/token -H 'Content-Type: application/json' -d '{"username":"hr","password":"Hr@12345"}'
+```
+
 ## Project layout
 
 See CLAUDE.md Section 3. Layers: `routes/` + `templates/` (boundary) → `controllers/` (control, returns plain

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template, request
 
 from config import Config
 
@@ -88,20 +88,39 @@ def _register_template_filters(app: Flask) -> None:
         return "< 0.001" if value < 0.001 else f"{value:.3f}"
 
 
+def _wants_json() -> bool:
+    """API clients get JSON errors; browsers get the friendly HTML pages."""
+    return request.path.startswith("/api/")
+
+
 def _register_error_handlers(app: Flask) -> None:
     @app.errorhandler(403)
     def forbidden(_error):
+        if _wants_json():
+            return jsonify({"error": "Forbidden for your role."}), 403
         return render_template("errors/403.html"), 403
 
     @app.errorhandler(404)
     def not_found(_error):
+        if _wants_json():
+            return jsonify({"error": "Not found."}), 404
         return render_template("errors/404.html"), 404
+
+    @app.errorhandler(405)
+    def method_not_allowed(_error):
+        if _wants_json():
+            return jsonify({"error": "Method not allowed."}), 405
+        return render_template("errors/404.html"), 405
 
     @app.errorhandler(413)
     def too_large(_error):
+        if _wants_json():
+            return jsonify({"error": "File too large (limit 10 MB)."}), 413
         return render_template("errors/413.html"), 413
 
     @app.errorhandler(500)
     def server_error(_error):
         db.session.rollback()
+        if _wants_json():
+            return jsonify({"error": "Internal server error."}), 500
         return render_template("errors/500.html"), 500
