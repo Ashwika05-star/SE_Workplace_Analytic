@@ -262,7 +262,6 @@ code { font-family: var(--font-family-mono); color: var(--color-primary); font-s
   font-weight: var(--font-weight-strong); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
   position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--color-border);
 }
-.table-light { --bs-table-bg: var(--color-surface-muted); --bs-table-color: var(--color-text-muted); }
 
 .nav-tabs { --bs-nav-tabs-border-color: var(--color-border); --bs-nav-tabs-link-active-bg: var(--color-page-bg);
   --bs-nav-tabs-link-active-color: var(--color-primary); --bs-nav-tabs-link-active-border-color: var(--color-border) var(--color-border) var(--color-page-bg);
@@ -371,7 +370,6 @@ code { font-family: var(--font-family-mono); color: var(--color-primary); font-s
 .page-title { font-size: var(--font-size-page-title); font-weight: var(--font-weight-strong); letter-spacing: -0.01em; margin: 0; }
 .page-header-subtitle { color: var(--color-text-muted); margin: var(--space-1) 0 0; max-width: 62rem; }
 .section-title { font-size: var(--font-size-section); font-weight: var(--font-weight-strong); margin: var(--space-4) 0 var(--space-3); }
-.sidebar-heading { color: var(--color-text-muted); font-size: var(--font-size-tiny); font-weight: var(--font-weight-strong); text-transform: uppercase; letter-spacing: 0.05em; }
 
 /* ==========================================================================
    KPI cards
@@ -587,7 +585,6 @@ th.sortable:focus-visible { outline-offset: -3px; }
    ========================================================================== */
 .survey-js .survey-step { display: none; }
 .survey-js .survey-step.is-active { display: block; }
-.survey-js .survey-submit-all { display: none; }
 .survey-nojs-only { display: block; }
 .survey-js .survey-nojs-only { display: none; }
 .survey-js-only { display: none; }
@@ -641,6 +638,10 @@ th.sortable:focus-visible { outline-offset: -3px; }
 /* ==========================================================================
    Misc
    ========================================================================== */
+.glossary-index { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.glossary-index a { text-decoration: none; }
+.glossary-index a:hover { color: var(--color-primary); }
+.glossary-term { scroll-margin-top: calc(var(--topbar-height) + var(--space-3)); }
 .glossary-term:target { background: var(--color-warning-soft); }
 .border-accent-warning { border-color: var(--color-warning-accent); }
 .error-page { text-align: center; padding: var(--space-5) var(--space-3); max-width: 36rem; margin: 0 auto; }

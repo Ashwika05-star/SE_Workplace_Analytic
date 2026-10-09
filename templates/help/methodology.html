@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, alert, data_table %}
+{% from "partials/components.html" import page_header, card, alert, data_table, icon %}
 {% block title %}Methodology & help{% endblock %}
 {% block content %}
 {{ page_header("Methodology & help", "How this application turns data into results, in plain language.") }}
 <div class="row g-4 mb-4">
   <div class="col-lg-6">
-    {% call card("The data", "h-100") %}
+    {% call card("The data", "h-100", icon_name="bi-database") %}
       <p><strong>Historical dataset.</strong> The IBM HR Analytics dataset is <em>synthetic benchmark data</em> created for
         teaching and research; it does not describe a real organisation.
         {% if m.dataset.name %}The active dataset is “{{ m.dataset.name }}” with {{ m.dataset.rows }} stored records.
@@ -16,7 +16,7 @@
     {% endcall %}
   </div>
   <div class="col-lg-6">
-    {% call card("Two sources, never merged", "h-100") %}
+    {% call card("Two sources, never merged", "h-100", icon_name="bi-signpost-split") %}
       <p>Every analysis uses exactly one source and records which one. The two are never pooled into one sample.
         The benchmark comparison places them side by side and tests whether they differ — still as two separate samples.</p>
       <p class="mb-0"><strong>Privacy.</strong> Survey results are only shown for groups of at least {{ m.settings.min_group_size }}
@@ -27,10 +27,10 @@
 {{ alert("All results describe associations in the data. They never show that one thing is the reason for another.", "info") }}
 
 {% if m.full %}
-<h2 class="h5 mt-4 mb-3">How the statistics work</h2>
+<h2 class="section-title mt-5">How the statistics work</h2>
 <div class="row g-4 mb-4">
   <div class="col-lg-6">
-    {% call card("Settings in use", "h-100") %}
+    {% call card("Settings in use", "h-100", icon_name="bi-sliders") %}
       <ul class="mb-0">
         <li>Significance level α = {{ m.settings.alpha }} (<a href="#term-alpha">what is α?</a>)</li>
         <li>Multiple-comparison correction: {{ "Benjamini–Hochberg" if m.settings.correction_method == "benjamini_hochberg" else "Bonferroni" }}; all tests in one analysis run form one family and significance is decided on the adjusted p.</li>
@@ -48,11 +48,14 @@
 <p class="small-text text-muted">The test is chosen automatically from each variable's measurement level (binary, ordinal, nominal, continuous). For each well-being item and attrition, both a trend test (Mann-Whitney) and a level-difference test (chi-square) are reported.</p>
 {% endif %}
 
-<h2 class="h5 mt-4 mb-3" id="glossary">Glossary</h2>
+<h2 class="section-title mt-5" id="glossary">Glossary</h2>
+<nav class="glossary-index mb-3" aria-label="Glossary terms">
+  {% for g in m.glossary %}<a class="stat-badge stat-badge--neutral" href="#term-{{ g.id }}">{{ g.term }}</a>{% endfor %}
+</nav>
 {% call card() %}
   <dl class="row mb-0">
     {% for g in m.glossary %}
-      <dt class="col-sm-3 glossary-term" id="term-{{ g.id }}">{{ g.term }}</dt><dd class="col-sm-9 glossary-term">{{ g.text }}</dd>
+      <dt class="col-sm-3 glossary-term fw-semibold" id="term-{{ g.id }}">{{ g.term }}</dt><dd class="col-sm-9 glossary-term">{{ g.text }}</dd>
     {% endfor %}
   </dl>
 {% endcall %}
