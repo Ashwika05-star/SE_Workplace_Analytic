@@ -1,43 +1,86 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ organization_name }}{% endblock %} · Workplace Analytics</title>
-  {# All assets are served locally so the demo works offline. #}
+  {# Sets the saved / OS theme before the first paint. All assets are local (offline demo). #}
+  <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
-<nav class="navbar app-navbar px-3">
-  <a class="navbar-brand fw-semibold" href="{{ url_for('auth.index') }}">{{ organization_name }} · Workplace Analytics</a>
-  {% if current_user.is_authenticated %}
-  <div class="d-flex align-items-center gap-3">
-    <span class="app-navbar-user small-text">{{ current_user.full_name }}
-      <span class="stat-badge stat-badge--neutral ms-1">{{ role_labels[current_user.role] }}</span></span>
-    <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
-    </form>
-  </div>
-  {% endif %}
-</nav>
-
-<div class="container-fluid">
-  <div class="row">
-    {% if current_user.is_authenticated %}
-    <aside class="col-md-3 col-lg-2 sidebar py-3">
-      {% include "partials/_sidebar.html" %}
-    </aside>
-    <main class="col-md-9 col-lg-10 py-4 px-4">
-    {% else %}
-    <main class="col-12 py-5">
-    {% endif %}
-      {% include "partials/_flash.html" %}
+<a class="skip-link" href="#main">Skip to main content</a>
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+  {% include "partials/_sidebar.html" %}
+  <div class="sidebar-backdrop" data-sidebar-close></div>
+  <div class="app-main">
+    <header class="app-topbar">
+      <button type="button" class="btn btn-light btn-icon topbar-menu-btn" data-sidebar-open aria-controls="app-sidebar" aria-expanded="false" aria-label="Open menu"><i class="bi bi-list" aria-hidden="true"></i></button>
+      <nav class="topbar-title" aria-label="Breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for(nav.home) if nav.home else url_for('auth.index') }}">{{ role_labels[current_user.role] }}</a></li>
+          {% if nav.active and nav.active.group not in ("Overview",) %}<li class="breadcrumb-item">{{ nav.active.group }}</li>{% endif %}
+          {% set page_title = self.title() %}
+          {% if nav.active and nav.active.label != page_title %}<li class="breadcrumb-item"><a href="{{ url_for(nav.active.endpoint) }}">{{ nav.active.label }}</a></li>{% endif %}
+          <li class="breadcrumb-item active" aria-current="page">{{ page_title }}</li>
+        </ol>
+      </nav>
+      <div class="topbar-actions">
+        <span class="topbar-source">{% block source_badge %}{% endblock %}</span>
+        <button type="button" class="btn btn-light btn-icon" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+        <div class="dropdown">
+          <button class="btn btn-light user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="user-avatar" aria-hidden="true">{{ current_user.full_name|initials }}</span>
+            <span class="user-name small-text">{{ current_user.full_name }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h2 class="dropdown-header">{{ current_user.full_name }}<br><span class="stat-badge stat-badge--info">{{ role_labels[current_user.role] }}</span></h2></li>
+            <li><a class="dropdown-item" href="{{ url_for('help.methodology') }}"><i class="bi bi-question-circle me-2" aria-hidden="true"></i>Methodology &amp; help</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log out</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="app-content" tabindex="-1">
       {% block content %}{% endblock %}
     </main>
   </div>
 </div>
+{% else %}
+<main id="main" class="auth-page" tabindex="-1">
+  <button type="button" class="btn btn-light btn-icon auth-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+  {{ self.content() }}
+</main>
+{% endif %}
+
+{% include "partials/_flash.html" %}
+
+{# One shared confirmation dialog for every destructive action (replaces the browser's confirm()). #}
+<div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="confirm-modal-title" data-confirm-title>Please confirm</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body"><p class="mb-0" data-confirm-message></p></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" data-confirm-accept>Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block scripts %}{% endblock %}

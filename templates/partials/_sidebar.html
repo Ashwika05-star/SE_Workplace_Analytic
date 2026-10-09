@@ -1,32 +1,22 @@
-{# Role-specific navigation. Only links to features that are already built appear here. #}
-{% macro nav_link(target, label, prefix=None) %}
-  {% set endpoint = request.endpoint or '' %}
-  <li class="nav-item"><a class="nav-link {{ 'active' if endpoint == target or (prefix and endpoint.startswith(prefix)) }}" href="{{ url_for(target) }}">{{ label }}</a></li>
-{% endmacro %}
-<div class="sidebar-heading mb-2 px-2">{{ role_labels[current_user.role] }}</div>
-<ul class="nav nav-pills flex-column gap-1">
-  {% if current_user.role == 'employee' %}
-    {{ nav_link('employee.dashboard', 'Dashboard') }}
-    {{ nav_link('employee.survey', 'Well-being survey') }}
-    {{ nav_link('employee.performance', 'My performance') }}
-    {{ nav_link('employee.feedback', 'Feedback to HR') }}
-  {% elif current_user.role == 'hr' %}
-    {{ nav_link('hr.dashboard', 'Dashboard') }}
-    {{ nav_link('hr.analysis_index', 'Analysis', 'hr.analysis') }}
-    {{ nav_link('hr.questions', 'Research questions', 'hr.question') }}
-    {{ nav_link('hr.benchmark', 'Benchmark comparison') }}
-    {{ nav_link('hr.hotspots', 'Well-being hotspots') }}
-    {{ nav_link('hr.reports', 'Reports', 'hr.report') }}
-    {{ nav_link('hr.employees', 'Employees', 'hr.employee') }}
-    {{ nav_link('hr.feedback', 'Feedback inbox', 'hr.feedback') }}
-    {{ nav_link('hr.datasets', 'Datasets', 'hr.dataset') }}
-  {% elif current_user.role == 'admin' %}
-    {{ nav_link('admin.dashboard', 'Dashboard') }}
-    {{ nav_link('admin.users', 'Users', 'admin.user') }}
-    {{ nav_link('admin.departments', 'Departments', 'admin.department') }}
-    {{ nav_link('admin.settings', 'Settings') }}
-    {{ nav_link('admin.backups', 'Backup & restore', 'admin.backup') }}
-    {{ nav_link('admin.repository', 'Repository', 'admin.dataset') }}
-  {% endif %}
-  {{ nav_link('help.methodology', 'Methodology & help') }}
-</ul>
+{# Role-specific navigation, rendered from utils/navigation.py. Only built features appear. #}
+<aside class="app-sidebar" id="app-sidebar" aria-label="Main navigation">
+  <a class="sidebar-brand" href="{{ url_for(nav.home) }}">
+    <span class="brand-mark" aria-hidden="true"><i class="bi bi-activity"></i></span>
+    <span class="sidebar-label">Workplace Analytics</span>
+  </a>
+  <nav class="sidebar-nav">
+    {% for group in nav.groups %}
+      <div class="sidebar-section-title">{{ group.title }}</div>
+      {% for item in group["items"] %}
+        <a class="sidebar-link{{ ' active' if item.active }}" href="{{ url_for(item.endpoint) }}"{% if item.active %} aria-current="page"{% endif %} title="{{ item.label }}">
+          <i class="bi {{ item.icon }}" aria-hidden="true"></i><span class="sidebar-label">{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    {% endfor %}
+  </nav>
+  <div class="sidebar-footer">
+    <button type="button" class="sidebar-link sidebar-collapse-btn" data-sidebar-collapse aria-expanded="true" aria-controls="app-sidebar" title="Collapse or expand the menu">
+      <i class="bi bi-chevron-double-left" aria-hidden="true"></i><span class="sidebar-label">Collapse menu</span>
+    </button>
+  </div>
+</aside>

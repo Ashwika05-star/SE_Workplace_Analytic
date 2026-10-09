@@ -49,9 +49,16 @@ def create_app(config_class: type = Config) -> Flask:
     @app.context_processor
     def inject_globals() -> dict:
         """Values every template needs (navbar title, readable role names)."""
+        from flask import request
+        from flask_login import current_user
+
+        from utils.navigation import navigation_for
+
+        role = current_user.role if current_user.is_authenticated else None
         return {
             "organization_name": SystemSetting.get("organization_name", "Workplace Analytics"),
             "role_labels": {"employee": "Employee", "hr": "HR Manager", "admin": "Administrator"},
+            "nav": navigation_for(role, request.endpoint),
         }
 
     with app.app_context():
@@ -83,6 +90,32 @@ def _register_template_filters(app: Flask) -> None:
         if isinstance(value, float):
             return f"{value:.{digits}f}"
         return str(value)
+
+    @app.template_filter("initials")
+    def initials(name) -> str:
+        parts = [p for p in str(name or "").split() if p]
+        return "".join(p[0] for p in parts[:2]).upper() or "?"
+
+    @app.template_filter("insight_kind")
+    def insight_kind(sentence: str) -> str:
+        """Display category of a generated insight sentence: significant / not-significant / note.
+        Presentation only — the sentence text itself is never changed."""
+        text = str(sentence)
+        if "No statistically significant" in text or "do not show a clear relationship" in text \
+                or "not tested" in text or "no statistically significant difference" in text:
+            return "not-significant"
+        if "showed a" in text or "reported lower" in text or "reported higher" in text or "had lower" in text \
+                or "had higher" in text or "differ significantly" in text or text.startswith("Yes, in this data"):
+            return "significant"
+        return "note"
+
+    @app.template_filter("insight_effect")
+    def insight_effect(sentence: str):
+        """The effect-size label mentioned in a sentence (for its badge), or None."""
+        import re
+
+        match = re.search(r"\b(negligible|small|medium|large)\b", str(sentence))
+        return match.group(1) if match else None
 
     @app.template_filter("pval")
     def format_p_value(value) -> str:
