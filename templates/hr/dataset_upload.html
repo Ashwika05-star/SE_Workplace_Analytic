@@ -1,17 +1,20 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, form_field, alert %}
+{% from "partials/components.html" import page_header, card, form_field, alert, stepper %}
 {% block title %}Upload dataset{% endblock %}
 {% block content %}
-{{ page_header("Upload dataset", "Step 1 of 4: upload → validate → clean → store") }}
-<div class="row"><div class="col-lg-7">
+{{ page_header("Upload dataset", "The IBM HR Analytics CSV, or a file with the same columns.") }}
+{{ stepper([("Upload", "current"), ("Validate", "todo"), ("Clean", "todo"), ("Store", "todo")]) }}
+<div class="row"><div class="col-lg-8 col-xl-7">
   {% call card() %}
     {{ alert("The file is checked read-only first. Nothing is changed or stored until you choose cleaning options and confirm.", "info") }}
-    <form method="post" enctype="multipart/form-data" novalidate>
+    <form method="post" enctype="multipart/form-data" novalidate data-loading="Uploading and validating…">
       {{ form.hidden_tag() }}
       {{ form_field(form.name) }}
       {{ form_field(form.csv_file, accept=".csv") }}
-      {{ form.submit(class="btn btn-primary") }}
-      <a class="btn btn-link" href="{{ url_for('hr.datasets') }}">Cancel</a>
+      <div class="d-flex gap-2">
+        {{ form.submit(class="btn btn-primary") }}
+        <a class="btn btn-outline-secondary" href="{{ url_for('hr.datasets') }}">Cancel</a>
+      </div>
     </form>
   {% endcall %}
 </div></div>

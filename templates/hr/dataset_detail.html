@@ -1,62 +1,85 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, kpi_card, data_table, stat_badge, alert, form_field, post_button %}
+{% from "partials/components.html" import page_header, card, kpi_card, data_table, stat_badge, alert, form_field, post_button, stepper, details_panel, icon %}
 {% set status_kinds = {'uploaded': 'danger', 'validated': 'info', 'cleaned': 'success', 'archived': 'neutral'} %}
-{% set check_kinds = {'pass': 'success', 'warning': 'warning', 'fail': 'danger'} %}
+{% set status_text = {'uploaded': 'rejected', 'validated': 'validated', 'cleaned': 'stored', 'archived': 'archived'} %}
+{% set check_icons = {'pass': 'bi-check-circle-fill', 'warning': 'bi-exclamation-triangle-fill', 'fail': 'bi-x-circle-fill'} %}
 {% set report = dataset.validation_report or {} %}
 {% set log = dataset.cleaning_log %}
 {% macro row_list(rows) %}{% if rows %}{{ rows[:25]|join(", ") }}{% if rows|length > 25 %} … and {{ rows|length - 25 }} more{% endif %}{% else %}—{% endif %}{% endmacro %}
+{% if report.fatal %}{% set steps = [("Upload", "done"), ("Validate", "failed"), ("Clean", "todo"), ("Store", "todo")] %}
+{% elif dataset.status in ('cleaned', 'archived') %}{% set steps = [("Upload", "done"), ("Validate", "done"), ("Clean", "done"), ("Store", "done")] %}
+{% elif log and log.storable %}{% set steps = [("Upload", "done"), ("Validate", "done"), ("Clean", "done"), ("Store", "current")] %}
+{% else %}{% set steps = [("Upload", "done"), ("Validate", "done"), ("Clean", "current"), ("Store", "todo")] %}{% endif %}
 {% block title %}{{ dataset.name }}{% endblock %}
+{% block source_badge %}{{ stat_badge("Historical · IBM", "info", "bi-database") }}{% endblock %}
 {% block content %}
 {% call page_header(dataset.name, dataset.original_filename ~ " · uploaded " ~ (dataset.uploaded_at|dt) ~ " by " ~ dataset.uploader_username) %}
-  {{ stat_badge('rejected' if dataset.status == 'uploaded' else dataset.status, status_kinds[dataset.status]) }}
-  {% if dataset.is_active %}{{ stat_badge("Active dataset", "primary") }}{% endif %}
+  {{ stat_badge(status_text[dataset.status], status_kinds[dataset.status]) }}
+  {% if dataset.is_active %}{{ stat_badge("Active dataset", "primary", "bi-check2") }}{% endif %}
   <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.datasets') }}">All datasets</a>
 {% endcall %}
+{{ stepper(steps) }}
 
 {% if report.fatal %}
   {{ alert("Rejected: " ~ report.fatal_errors|join(" ") ~ " Please correct the file and upload it again.", "danger") }}
-  <p><a class="btn btn-primary" href="{{ url_for('hr.dataset_upload') }}">Upload a corrected file</a></p>
+  <p><a class="btn btn-primary" href="{{ url_for('hr.dataset_upload') }}">{{ icon("bi-upload") }} Upload a corrected file</a></p>
 {% endif %}
 
 <div class="row g-3 mb-4">
-  <div class="col-6 col-lg">{{ kpi_card("Data rows", report.row_count) }}</div>
-  <div class="col-6 col-lg">{{ kpi_card("Columns", report.column_count) }}</div>
-  <div class="col-4 col-lg">{{ kpi_card("Checks passed", report.summary.pass if report.summary else 0) }}</div>
-  <div class="col-4 col-lg">{{ kpi_card("Warnings", report.summary.warning if report.summary else 0) }}</div>
-  <div class="col-4 col-lg">{{ kpi_card("Failures", report.summary.fail if report.summary else 0) }}</div>
+  <div class="col-6 col-lg">{{ kpi_card("Data rows", report.row_count, icon_name="bi-list-ol") }}</div>
+  <div class="col-6 col-lg">{{ kpi_card("Columns", report.column_count, icon_name="bi-layout-three-columns") }}</div>
+  <div class="col-4 col-lg">{{ kpi_card("Checks passed", report.summary.pass if report.summary else 0, icon_name="bi-check-circle", tone="success") }}</div>
+  <div class="col-4 col-lg">{{ kpi_card("Warnings", report.summary.warning if report.summary else 0, icon_name="bi-exclamation-triangle", tone="warning") }}</div>
+  <div class="col-4 col-lg">{{ kpi_card("Failures", report.summary.fail if report.summary else 0, icon_name="bi-x-circle", tone="danger") }}</div>
 </div>
 
-<h2 class="h5 mb-2">Step 2: Validation summary (read-only)</h2>
-<p class="small-text text-muted">{{ report.row_number_convention }}</p>
-<div class="mb-4">
-{% call data_table(["Status", "Check", "Result", "Affected rows"]) %}
+<h2 class="section-title">Validation checks</h2>
+<p class="small-text text-muted">The file was only read, never changed. {{ report.row_number_convention }}</p>
+<div class="card mb-4">
+  <ul class="checklist">
   {% for check in report.checks %}
-    <tr>
-      <td>{{ stat_badge(check.status, check_kinds[check.status]) }}</td>
-      <td class="fw-semibold">{{ check.name }}</td>
-      <td>{{ check.message }}</td>
-      <td class="small-text">{{ row_list(check.rows) }}</td>
-    </tr>
+    <li class="checklist-item check--{{ check.status }}">
+      <div class="checklist-row">
+        {{ icon(check_icons[check.status], check.status) }}
+        <div class="flex-grow-1">
+          <div class="checklist-title">{{ check.name }}</div>
+          <div class="small-text">{{ check.message }}</div>
+        </div>
+        {% if check.rows %}{{ stat_badge(check.rows|length ~ " rows", "neutral") }}{% endif %}
+      </div>
+      {% if check.rows %}
+      <details class="data-details">
+        <summary>Show affected rows</summary>
+        <div class="checklist-detail">Rows {{ row_list(check.rows) }}</div>
+      </details>
+      {% endif %}
+    </li>
   {% endfor %}
-{% endcall %}
+  </ul>
 </div>
 
 {% if report.ignored_columns or report.unknown_columns %}
 <div class="mb-4">
-{% call data_table(["Column", "Reason"], title="Columns recognised but not stored", compact=True) %}
-  {% for item in report.ignored_columns %}<tr><td><code>{{ item.column }}</code></td><td>{{ item.reason }}</td></tr>{% endfor %}
-  {% for column in report.unknown_columns %}<tr><td><code>{{ column }}</code></td><td>Not part of the IBM HR schema; ignored.</td></tr>{% endfor %}
+{% call details_panel("Columns in the file that are not stored (" ~ ((report.ignored_columns or [])|length + (report.unknown_columns or [])|length) ~ ")", icon_name="bi-layout-three-columns") %}
+  <table class="table table-sm mb-0">
+    <thead><tr><th scope="col">Column</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+    {% for item in report.ignored_columns %}<tr><td><code>{{ item.column }}</code></td><td>{{ item.reason }}</td></tr>{% endfor %}
+    {% for column in report.unknown_columns %}<tr><td><code>{{ column }}</code></td><td>Not part of the IBM HR schema; ignored.</td></tr>{% endfor %}
+    </tbody>
+  </table>
 {% endcall %}
 </div>
 {% endif %}
 
 {% if not report.fatal %}
-<h2 class="h5 mb-2" id="cleaning">Step 3: Cleaning</h2>
+<h2 class="section-title" id="cleaning">Cleaning</h2>
 <div class="row g-4 mb-4">
   {% if dataset.status == 'validated' %}
   <div class="col-lg-5">
-    {% call card("Choose cleaning options") %}
-      <form method="post" action="{{ url_for('hr.dataset_clean', dataset_id=dataset.id) }}">
+    {% call card("Choose cleaning options", icon_name="bi-funnel") %}
+      <p class="form-text mt-0">Missing values are never filled in — rows can only be kept or removed.</p>
+      <form method="post" action="{{ url_for('hr.dataset_clean', dataset_id=dataset.id) }}" data-loading="Previewing…">
         {{ form.hidden_tag() }}
         {{ form_field(form.options) }}
         {{ form.submit(class="btn btn-primary") }}
@@ -66,29 +89,41 @@
   {% endif %}
   <div class="{{ 'col-lg-7' if dataset.status == 'validated' else 'col-12' }}">
     {% if log %}
-      {% call data_table(["Step", ("Rows before", "numeric"), ("Rows after", "numeric"), "Result", "Affected rows"], title="Cleaning log") %}
+      {% call card("Cleaning log", icon_name="bi-journal-text") %}
+        <div class="before-after mb-3">
+          <div class="ba-box"><div class="ba-number">{{ log.rows_before }}</div><div class="ba-label">rows before</div></div>
+          {{ icon("bi-arrow-right") }}
+          <div class="ba-box"><div class="ba-number">{{ log.rows_after }}</div><div class="ba-label">rows after</div></div>
+          <div class="ba-box"><div class="ba-number">{{ log.rows_before - log.rows_after }}</div><div class="ba-label">rows removed</div></div>
+        </div>
+        <ul class="checklist">
         {% for step in log.steps %}
-          <tr>
-            <td>{{ step.label }}</td>
-            <td class="table-numeric">{{ step.before }}</td>
-            <td class="table-numeric">{{ step.after }}</td>
-            <td>{{ step.description }}</td>
-            <td class="small-text">{{ row_list(step.rows) }}</td>
-          </tr>
+          <li class="checklist-item">
+            <div class="checklist-row">
+              {{ icon("bi-dot") }}
+              <div class="flex-grow-1">
+                <div class="checklist-title">{{ step.label }}</div>
+                <div class="small-text">{{ step.description }} <span class="text-muted">({{ step.before }} → {{ step.after }} rows)</span></div>
+              </div>
+            </div>
+            {% if step.rows %}
+            <details class="data-details"><summary>Show affected rows</summary><div class="checklist-detail">Rows {{ row_list(step.rows) }}</div></details>
+            {% endif %}
+          </li>
         {% else %}
-          <tr><td colspan="5">No cleaning options selected: rows are stored exactly as validated ({{ log.rows_after }} rows).</td></tr>
+          <li class="checklist-item"><div class="checklist-row">{{ icon("bi-dot") }}<div>No cleaning options selected: rows are stored exactly as validated ({{ log.rows_after }} rows).</div></div></li>
         {% endfor %}
         {% for item in log.ignored_columns %}
-          <tr><td>Column <code>{{ item.column }}</code> not stored</td><td class="table-numeric">—</td><td class="table-numeric">—</td><td>{{ item.reason }}</td><td>—</td></tr>
+          <li class="checklist-item"><div class="checklist-row">{{ icon("bi-dot") }}<div>Column <code>{{ item.column }}</code> not stored: <span class="small-text">{{ item.reason }}</span></div></div></li>
         {% endfor %}
+        </ul>
       {% endcall %}
       <div class="mt-3">
       {% if dataset.status == 'validated' %}
         {% if log.storable %}
           {{ alert("Ready to store " ~ log.rows_after ~ " of " ~ log.rows_before ~ " rows. Nothing has been stored yet.", "info") }}
-          <h2 class="h5 mb-2">Step 4: Confirm and store</h2>
           {{ post_button(url_for('hr.dataset_store', dataset_id=dataset.id), "Confirm and store " ~ log.rows_after ~ " rows", confirm_form, "primary",
-                         "Store " ~ log.rows_after ~ " cleaned rows in the database?") }}
+                         "Store " ~ log.rows_after ~ " cleaned rows in the database?", icon_name="bi-database-check", confirm_action="Store rows") }}
         {% else %}
           {{ alert("Cannot store yet. Problems remain: " ~ log.remaining_problems|join(", ")|replace("_", " ") ~ ". Select further cleaning options.", "warning") }}
         {% endif %}
@@ -105,7 +140,7 @@
   {{ alert(dataset.clean_row_count ~ " records stored on " ~ (log.stored_at|dt) ~ ".", "success") }}
   {% if not dataset.is_active %}
     {{ post_button(url_for('hr.dataset_activate', dataset_id=dataset.id), "Set as active dataset", confirm_form, "primary",
-                   "Use this dataset for the HR dashboard and historical analyses?") }}
+                   "Use this dataset for the HR dashboard and historical analyses?", icon_name="bi-check2-circle", confirm_action="Set active") }}
   {% endif %}
 {% endif %}
 {% endblock %}

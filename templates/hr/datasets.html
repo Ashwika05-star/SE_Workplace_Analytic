@@ -1,19 +1,22 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, data_table, stat_badge %}
+{% from "partials/components.html" import page_header, data_table, stat_badge, empty_state, icon %}
 {% set status_kinds = {'uploaded': 'danger', 'validated': 'info', 'cleaned': 'success', 'archived': 'neutral'} %}
+{% set status_text = {'uploaded': 'rejected', 'validated': 'validated', 'cleaned': 'stored', 'archived': 'archived'} %}
 {% block title %}Datasets{% endblock %}
+{% block source_badge %}{{ stat_badge("Historical · IBM", "info", "bi-database") }}{% endblock %}
 {% block content %}
 {% call page_header("Datasets", "Historical data source: IBM HR Analytics CSV (synthetic benchmark data).") %}
-  <a class="btn btn-primary" href="{{ url_for('hr.dataset_upload') }}">Upload CSV</a>
+  <a class="btn btn-primary" href="{{ url_for('hr.dataset_upload') }}">{{ icon("bi-upload") }} Upload CSV</a>
 {% endcall %}
-{% call data_table(["Name", "File", "Status", "Active", ("Raw rows", "numeric"), ("Clean rows", "numeric"), "Uploaded", ("", "end")],
-                   is_empty=not datasets, empty_message="No datasets yet. Upload the IBM HR CSV to begin.") %}
+{% if not datasets %}
+  <div class="card">{{ empty_state("No datasets yet. Upload the IBM HR CSV to begin.", url_for('hr.dataset_upload'), "Upload CSV", icon_name="bi-database-add") }}</div>
+{% else %}
+{% call data_table(["Name", "Status", "Active", ("Raw rows", "numeric"), ("Clean rows", "numeric"), "Uploaded", ("", "end")]) %}
   {% for ds in datasets %}
     <tr>
-      <td class="fw-semibold">{{ ds.name }}</td>
-      <td class="small-text">{{ ds.original_filename }}</td>
-      <td>{{ stat_badge('rejected' if ds.status == 'uploaded' else ds.status, status_kinds[ds.status]) }}</td>
-      <td>{{ stat_badge("Active", "primary") if ds.is_active else "—" }}</td>
+      <td><span class="fw-semibold">{{ ds.name }}</span><div class="small-text text-muted">{{ ds.original_filename }}</div></td>
+      <td>{{ stat_badge(status_text[ds.status], status_kinds[ds.status]) }}</td>
+      <td>{{ stat_badge("Active", "primary", "bi-check2") if ds.is_active else "—" }}</td>
       <td class="table-numeric">{{ ds.raw_row_count if ds.raw_row_count is not none else '—' }}</td>
       <td class="table-numeric">{{ ds.clean_row_count if ds.clean_row_count is not none and ds.status == 'cleaned' else '—' }}</td>
       <td class="small-text text-nowrap">{{ ds.uploaded_at|dt }} by {{ ds.uploader_username }}</td>
@@ -21,4 +24,5 @@
     </tr>
   {% endfor %}
 {% endcall %}
+{% endif %}
 {% endblock %}
