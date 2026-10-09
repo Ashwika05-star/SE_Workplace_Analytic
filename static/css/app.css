@@ -604,7 +604,11 @@ th.sortable:focus-visible { outline-offset: -3px; }
 .rating-option label:hover { border-color: var(--color-primary); }
 .rating-option input:checked + label { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary); }
 .rating-option input:focus-visible + label { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
-.survey-question { font-size: var(--font-size-section); font-weight: var(--font-weight-strong); margin: 0; }
+.survey-question { font-size: var(--font-size-section); font-weight: var(--font-weight-strong); margin: 0; display: flex; gap: var(--space-3); align-items: flex-start; float: none; width: 100%; }
+.survey-question-number { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--color-primary-soft); color: var(--color-primary); font-size: var(--font-size-small); font-weight: var(--font-weight-bold); }
+.rating-options--two { grid-template-columns: repeat(2, minmax(7.5rem, 12rem)); }
+.survey-step fieldset { min-width: 0; }
 .survey-nav { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-4); }
 .review-list { list-style: none; padding: 0; margin: 0; }
 .review-list li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }

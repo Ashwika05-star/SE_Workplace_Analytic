@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, kpi_card, data_table %}
+{% from "partials/components.html" import page_header, kpi_card, data_table, stat_badge %}
 {% block title %}My performance{% endblock %}
 {% block content %}
-{{ page_header("My performance") }}
+{{ page_header("My performance", "Reviews recorded by HR, on a 1–4 scale.") }}
 {% set p = d.performance_summary %}
 {% if p %}
 <div class="row g-3 mb-4">
-  <div class="col-sm-4">{{ kpi_card("Latest rating (" ~ p.latest_period ~ ")", p.latest_rating, "scale 1–4") }}</div>
-  <div class="col-sm-4">{{ kpi_card("Average rating", p.average_rating|num) }}</div>
-  <div class="col-sm-4">{{ kpi_card("Reviews", p.count) }}</div>
+  <div class="col-sm-4">{{ kpi_card("Latest rating (" ~ p.latest_period ~ ")", p.latest_rating, "scale 1–4", icon_name="bi-star", tone="success") }}</div>
+  <div class="col-sm-4">{{ kpi_card("Average rating", p.average_rating|num, "Across all your reviews.", icon_name="bi-graph-up-arrow") }}</div>
+  <div class="col-sm-4">{{ kpi_card("Reviews", p.count, "Number of review periods.", icon_name="bi-journal-check") }}</div>
 </div>
 {% endif %}
-{% call data_table(["Period", "Rating", "Comments", "Reviewer"], title="Performance reviews", is_empty=not d.reviews, empty_message="No reviews yet.") %}
-  {% for r in d.reviews %}<tr><td>{{ r.review_period }}</td><td>{{ r.rating }}</td><td class="small-text">{{ r.comments or "—" }}</td><td class="small-text">{{ r.reviewer_name }}</td></tr>{% endfor %}
+{% call data_table(["Period", "Rating", "Comments", "Reviewer"], title="Performance reviews", is_empty=not d.reviews, empty_message="No reviews yet.", empty_icon="bi-star") %}
+  {% for r in d.reviews %}<tr><td>{{ r.review_period }}</td><td>{{ stat_badge(r.rating ~ " / 4", "primary") }}</td><td class="small-text">{{ r.comments or "—" }}</td><td class="small-text">{{ r.reviewer_name }}</td></tr>{% endfor %}
 {% endcall %}
 {% endblock %}

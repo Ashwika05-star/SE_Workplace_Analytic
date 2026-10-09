@@ -1,17 +1,70 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, form_field, alert %}
+{% from "partials/components.html" import page_header, card, alert, icon %}
 {% block title %}Well-being survey{% endblock %}
+{% block source_badge %}<span class="stat-badge stat-badge--success">{{ icon("bi-shield-lock") }}Confidential</span>{% endblock %}
 {% block content %}
-{{ page_header("Well-being survey " ~ (status.period or ""), "Your answers are only reported to HR as group results.") }}
-<div class="row"><div class="col-lg-8">
+{{ page_header("Well-being survey " ~ (status.period or ""), "Six short questions. Your answers are only reported to HR as group results.") }}
+<div class="row justify-content-center"><div class="col-lg-9 col-xl-8">
   {% if status.status == "open" %}
+    <form method="post" novalidate class="survey-wizard" data-loading="Submitting…">
+      {{ form.hidden_tag() }}
+      <div class="survey-js-only mb-3">
+        <div class="d-flex justify-content-between small-text text-muted mb-1"><span data-survey-progress-label aria-live="polite">Question 1 of {{ status["items"]|length }}</span></div>
+        <progress class="survey-progress" data-survey-progress max="100" value="0" aria-label="Survey progress"></progress>
+      </div>
+      {% for item in status["items"] %}
+        {% set field = form[item.name] %}
+        <div class="card survey-step mb-3" data-question-label="{{ item.label }}">
+          <fieldset class="card-body p-4">
+            <legend class="survey-question"><span class="survey-question-number">{{ loop.index }}</span>{{ field.label.text }}</legend>
+            <div class="rating-options{{ ' rating-options--two' if item.type == 'yes_no' }}">
+              {% for option in field %}
+                {% set parts = option.label.text.split(" — ") %}
+                <div class="rating-option">
+                  {{ option(**{"data-answer-label": option.label.text}) }}
+                  <label for="{{ option.id }}">{% if parts|length > 1 %}<span class="rating-number">{{ parts[0] }}</span><span>{{ parts[1] }}</span>{% else %}{{ option.label.text }}{% endif %}</label>
+                </div>
+              {% endfor %}
+            </div>
+            {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            <div class="invalid-feedback d-block" data-survey-hint hidden>Please choose an answer to continue.</div>
+            <div class="survey-nav survey-js-only">
+              {% if not loop.first %}<button type="button" class="btn btn-outline-secondary" data-survey-back>{{ icon("bi-arrow-left") }} Back</button>{% else %}<span></span>{% endif %}
+              <button type="button" class="btn btn-primary" data-survey-next>{{ "Review answers" if loop.last else "Next" }} {{ icon("bi-arrow-right") }}</button>
+            </div>
+          </fieldset>
+        </div>
+      {% endfor %}
+      <section class="card survey-step survey-js-only mb-3" aria-labelledby="review-heading">
+        <div class="card-body p-4">
+          <h2 class="survey-question" id="review-heading">Review your answers</h2>
+          <p class="small-text text-muted">Check your answers before sending. You can answer once per survey period.</p>
+          <ul class="review-list" data-survey-review></ul>
+          <div class="survey-nav">
+            <button type="button" class="btn btn-outline-secondary" data-survey-back>{{ icon("bi-arrow-left") }} Back</button>
+            {{ form.submit(class="btn btn-primary", id="submit-review") }}
+          </div>
+        </div>
+      </section>
+      <div class="survey-nojs-only">{{ form.submit(class="btn btn-primary") }}</div>
+    </form>
+  {% elif status.status == "submitted" %}
     {% call card() %}
-      <form method="post" novalidate>
-        {{ form.hidden_tag() }}
-        {% for item in status["items"] %}{{ form_field(form[item.name]) }}{% endfor %}
-        {{ form.submit(class="btn btn-primary") }}
-      </form>
+      <div class="text-center py-4">
+        <span class="success-mark">{{ icon("bi-check-lg") }}</span>
+        <h2 class="section-title">Thank you!</h2>
+        <p>{{ status.message }}</p>
+        <a class="btn btn-primary" href="{{ url_for('employee.dashboard') }}">Back to my dashboard</a>
+      </div>
     {% endcall %}
-  {% else %}{{ alert(status.message, "success" if status.status == "submitted" else "warning") }}{% endif %}
+  {% else %}
+    {% call card() %}
+      <div class="empty-state">
+        <span class="empty-state-icon">{{ icon("bi-door-closed") }}</span>
+        <p class="empty-state-message">{{ status.message }}</p>
+        <a class="btn btn-outline-primary" href="{{ url_for('employee.dashboard') }}">Back to my dashboard</a>
+      </div>
+    {% endcall %}
+  {% endif %}
 </div></div>
 {% endblock %}

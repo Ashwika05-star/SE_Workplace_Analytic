@@ -5,13 +5,13 @@
 {{ page_header("Feedback to HR", "Free-text feedback goes to the HR inbox. It is not used in any statistics.") }}
 <div class="row g-4">
   <div class="col-lg-5">
-    {% call card("Send feedback") %}
-      <form method="post" novalidate>{{ form.hidden_tag() }}{{ form_field(form.category) }}{{ form_field(form.message, rows=4) }}{{ form.submit(class="btn btn-primary") }}</form>
+    {% call card("Send feedback", icon_name="bi-send") %}
+      <form method="post" novalidate data-loading="Sending…">{{ form.hidden_tag() }}{{ form_field(form.category) }}{{ form_field(form.message, rows=5) }}{{ form.submit(class="btn btn-primary") }}</form>
     {% endcall %}
   </div>
   <div class="col-lg-7">
-    {% call data_table(["Sent", "Category", "Message", "Status"], title="Your feedback", is_empty=not items, empty_message="You have not sent any feedback.") %}
-      {% for f in items %}<tr><td class="small-text">{{ f.submitted_at|dt }}</td><td>{{ f.category }}</td><td>{{ f.message }}</td>
+    {% call data_table(["Sent", "Category", "Message", "Status"], title="Your feedback", is_empty=not items, empty_message="You have not sent any feedback.", empty_icon="bi-chat-left-text") %}
+      {% for f in items %}<tr><td class="small-text text-nowrap">{{ f.submitted_at|dt }}</td><td>{{ f.category }}</td><td>{{ f.message }}</td>
         <td>{{ stat_badge("New", "warning") if f.status == "new" else stat_badge("Reviewed", "success") }}</td></tr>{% endfor %}
     {% endcall %}
   </div>
