@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, form_field, data_table, post_button %}
+{% from "partials/components.html" import page_header, card, form_field, data_table, post_button, details_panel, icon %}
 {% block title %}Backup &amp; restore{% endblock %}
 {% block content %}
-{{ page_header("Backup & restore") }}
+{{ page_header("Backup & restore", "Keep copies of all data and roll back to any of them.") }}
 <div class="row g-4 mb-4">
   <div class="col-lg-6">
-    {% call card("Create backup", "h-100") %}
-      <p class="small-text text-muted">Copies the live database to the <code>backups/</code> folder using SQLite's online backup API.</p>
-      <form method="post" action="{{ url_for('admin.backups') }}" novalidate>
+    {% call card("Create backup", "h-100", icon_name="bi-cloud-arrow-down") %}
+      <p class="form-text mt-0">Saves a complete copy of the current data. You can restore it later from the list below.</p>
+      <form method="post" action="{{ url_for('admin.backups') }}" novalidate data-loading="Creating backup…">
         {{ form.hidden_tag() }}
         {{ form_field(form.note) }}
         {{ form.submit(class="btn btn-primary") }}
@@ -15,11 +15,12 @@
     {% endcall %}
   </div>
   <div class="col-lg-6">
-    {% call card("Restore from a file", "h-100 border-accent-warning") %}
-      <p class="small-text text-muted">The file is checked first (SQLite format, integrity, all application tables).
+    {% call card("Restore from a file", "h-100 border-accent-warning", icon_name="bi-upload") %}
+      <p class="form-text mt-0">The file is checked first (SQLite format, integrity, all application tables).
         A safety backup of the current data is taken automatically before anything is replaced.</p>
       <form method="post" action="{{ url_for('admin.backup_restore_upload') }}" enctype="multipart/form-data"
-            data-confirm="Replace ALL current data with the uploaded backup? A safety backup will be taken first.">
+            data-confirm="Replace ALL current data with the uploaded backup? A safety backup will be taken first."
+            data-confirm-title="Restore from file?" data-confirm-action="Restore">
         {{ upload_form.hidden_tag() }}
         {{ form_field(upload_form.backup_file, accept=".db,.sqlite,.sqlite3") }}
         {{ upload_form.submit(class="btn btn-warning") }}
@@ -27,18 +28,24 @@
     {% endcall %}
   </div>
 </div>
-{% call data_table(["Created", "File", "Note", "By", ("Actions", "end")], is_empty=not backups, empty_message="No backups yet.", title="Backups") %}
+{% call data_table(["Created", "Note", "By", "File", ("Actions", "end")], is_empty=not backups, empty_message="No backups yet. Create one above.", title="Backups", empty_icon="bi-cloud") %}
   {% for backup in backups %}
     <tr>
-      <td class="text-nowrap">{{ backup.created_at|dt('%Y-%m-%d %H:%M:%S') }}</td>
-      <td class="small-text"><code>{{ backup.file_name }}</code></td>
+      <td class="text-nowrap fw-semibold">{{ backup.created_at|dt('%Y-%m-%d %H:%M:%S') }}</td>
       <td>{{ backup.note or '—' }}</td>
       <td>{{ backup.creator_username }}</td>
+      <td class="small-text text-muted">{{ backup.file_name }}</td>
       <td class="text-end">
         {{ post_button(url_for('admin.backup_restore', backup_id=backup.id), 'Restore', confirm_form, 'outline-warning',
-                       'Replace ALL current data with this backup? A safety backup will be taken first.') }}
+                       'Replace ALL current data with this backup? A safety backup will be taken first.', icon_name="bi-arrow-counterclockwise") }}
       </td>
     </tr>
   {% endfor %}
 {% endcall %}
+<div class="mt-4">
+{% call details_panel("How backups work", icon_name="bi-info-circle") %}
+  <p class="mb-0 small-text">Backups use SQLite's online backup API and are written to the <code>backups/</code> folder.
+    Restoring validates the file, takes an automatic safety backup, and then replaces the live database.</p>
+{% endcall %}
+</div>
 {% endblock %}

@@ -613,6 +613,8 @@ th.sortable:focus-visible { outline-offset: -3px; }
    ========================================================================== */
 .glossary-term:target { background: var(--color-warning-soft); }
 .border-accent-warning { border-color: var(--color-warning-accent); }
+.error-page { text-align: center; padding: var(--space-5) var(--space-3); max-width: 36rem; margin: 0 auto; }
+.error-page .empty-state { padding-top: var(--space-3); }
 .error-code { font-size: var(--font-size-display); font-weight: var(--font-weight-bold); color: var(--color-text-muted); }
 
 @media (prefers-reduced-motion: reduce) {

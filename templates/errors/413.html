@@ -2,9 +2,9 @@
 {% from "partials/components.html" import empty_state %}
 {% block title %}File too large{% endblock %}
 {% block content %}
-<div class="text-center py-5">
+<div class="error-page">
   <div class="error-code">413</div>
-  <h1 class="h3">File too large</h1>
-  {{ empty_state("Uploads are limited to 10 MB.", url_for('auth.index'), "Go to my dashboard") }}
+  <h1 class="page-title">File too large</h1>
+  {{ empty_state("Uploads are limited to 10 MB.", url_for('auth.index'), "Go to my dashboard", icon_name="bi-file-earmark-x") }}
 </div>
 {% endblock %}

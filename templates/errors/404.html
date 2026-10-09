@@ -2,9 +2,9 @@
 {% from "partials/components.html" import empty_state %}
 {% block title %}Page not found{% endblock %}
 {% block content %}
-<div class="text-center py-5">
+<div class="error-page">
   <div class="error-code">404</div>
-  <h1 class="h3">Page not found</h1>
-  {{ empty_state("The page you requested does not exist.", url_for('auth.index'), "Go to my dashboard") }}
+  <h1 class="page-title">Page not found</h1>
+  {{ empty_state("The page you requested does not exist.", url_for('auth.index'), "Go to my dashboard", icon_name="bi-signpost-split") }}
 </div>
 {% endblock %}

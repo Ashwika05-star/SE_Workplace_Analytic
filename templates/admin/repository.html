@@ -1,17 +1,16 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, data_table, stat_badge, alert, post_button %}
+{% from "partials/components.html" import page_header, card, data_table, stat_badge, alert, post_button, details_panel %}
 {% block title %}Repository{% endblock %}
 {% block content %}
-{{ page_header("Data repository") }}
+{{ page_header("Data repository", "Every imported dataset, plus a health check of the database.") }}
 <div class="mb-4">
-{% call data_table(["Name", "File", "Status", "Active", ("Raw rows", "numeric"), ("Clean rows", "numeric"), "Uploaded", ("Actions", "end")],
-                   is_empty=not stats.datasets, empty_message="No datasets have been imported.", title="Datasets") %}
+{% call data_table(["Name", "Status", "Active", ("Raw rows", "numeric"), ("Clean rows", "numeric"), "Uploaded", ("Actions", "end")],
+                   is_empty=not stats.datasets, empty_message="No datasets have been imported.", title="Datasets", empty_icon="bi-database") %}
   {% for ds in stats.datasets %}
     <tr>
-      <td class="fw-semibold">{{ ds.name }}</td>
-      <td class="small-text">{{ ds.original_filename }}</td>
-      <td>{{ stat_badge(ds.status, 'neutral' if ds.status == 'archived' else 'info') }}</td>
-      <td>{{ 'Yes' if ds.is_active else 'No' }}</td>
+      <td><span class="fw-semibold">{{ ds.name }}</span><div class="small-text text-muted">{{ ds.original_filename }}</div></td>
+      <td>{{ stat_badge(ds.status|capitalize, 'neutral' if ds.status == 'archived' else 'success' if ds.status == 'cleaned' else 'info') }}</td>
+      <td>{{ stat_badge("Active", "primary") if ds.is_active else "—" }}</td>
       <td class="table-numeric">{{ ds.raw_row_count if ds.raw_row_count is not none else '—' }}</td>
       <td class="table-numeric">{{ ds.clean_row_count if ds.clean_row_count is not none else '—' }}</td>
       <td class="small-text text-nowrap">{{ ds.uploaded_at|dt }} by {{ ds.uploader_username }}</td>
@@ -27,19 +26,24 @@
 </div>
 <div class="row g-4">
   <div class="col-lg-6">
-    {% call data_table(["Table", ("Rows", "numeric")], title="Table row counts", compact=True) %}
-      {% for table, count in stats.table_counts.items() %}
-        <tr><td><code>{{ table }}</code></td><td class="table-numeric">{{ count }}</td></tr>
-      {% endfor %}
-    {% endcall %}
-  </div>
-  <div class="col-lg-6">
-    {% call card("Database integrity check") %}
+    {% call card("Database health", "h-100", icon_name="bi-shield-check") %}
       {% if stats.integrity_ok %}
-        {{ alert("PRAGMA integrity_check returned ok.", "success") }}
+        {{ alert("PRAGMA integrity_check returned ok — the database file is healthy.", "success") }}
       {% else %}
         {{ alert("PRAGMA integrity_check reported problems: " ~ stats.integrity|join("; "), "danger") }}
       {% endif %}
+    {% endcall %}
+  </div>
+  <div class="col-lg-6">
+    {% call details_panel("Rows per database table", icon_name="bi-table") %}
+      <table class="table table-sm mb-0">
+        <thead><tr><th scope="col">Table</th><th scope="col" class="table-numeric">Rows</th></tr></thead>
+        <tbody>
+        {% for table, count in stats.table_counts.items() %}
+          <tr><td><code>{{ table }}</code></td><td class="table-numeric">{{ count }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
     {% endcall %}
   </div>
 </div>

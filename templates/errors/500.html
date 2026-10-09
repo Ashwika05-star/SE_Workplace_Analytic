@@ -2,9 +2,9 @@
 {% from "partials/components.html" import empty_state %}
 {% block title %}Something went wrong{% endblock %}
 {% block content %}
-<div class="text-center py-5">
+<div class="error-page">
   <div class="error-code">500</div>
-  <h1 class="h3">Something went wrong</h1>
-  {{ empty_state("An unexpected error occurred. Please try again.", url_for('auth.index'), "Go to my dashboard") }}
+  <h1 class="page-title">Something went wrong</h1>
+  {{ empty_state("An unexpected error occurred. Please try again.", url_for('auth.index'), "Go to my dashboard", icon_name="bi-exclamation-octagon") }}
 </div>
 {% endblock %}

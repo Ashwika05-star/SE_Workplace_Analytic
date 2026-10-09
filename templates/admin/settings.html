@@ -2,23 +2,31 @@
 {% from "partials/components.html" import page_header, card, form_field %}
 {% block title %}Settings{% endblock %}
 {% block content %}
-{{ page_header("System settings") }}
-<div class="row"><div class="col-lg-7">
-  {% call card() %}
-    <form method="post" novalidate>
-      {{ form.hidden_tag() }}
-      <h2 class="h6 sidebar-heading">Statistics</h2>
-      {{ form_field(form.alpha, step="0.001") }}
-      {{ form_field(form.correction_method) }}
-      {{ form_field(form.min_sample_size) }}
-      {{ form_field(form.min_group_size) }}
-      <h2 class="h6 sidebar-heading mt-4">Survey</h2>
-      {{ form_field(form.survey_open) }}
-      {{ form_field(form.current_survey_period) }}
-      <h2 class="h6 sidebar-heading mt-4">Organization</h2>
-      {{ form_field(form.organization_name) }}
-      {{ form.submit(class="btn btn-primary") }}
-    </form>
-  {% endcall %}
-</div></div>
+{{ page_header("System settings", "These values are used by every analysis and by the employee survey.") }}
+<form method="post" novalidate data-loading="Saving…">
+  {{ form.hidden_tag() }}
+  <div class="row g-4">
+    <div class="col-xl-6">
+      {% call card("Statistics", "h-100", icon_name="bi-calculator") %}
+        <p class="form-text mt-0 mb-3">How strict significance tests are and how much data is needed before tests run.</p>
+        {{ form_field(form.alpha, step="0.001") }}
+        {{ form_field(form.correction_method) }}
+        {{ form_field(form.min_sample_size) }}
+        {{ form_field(form.min_group_size) }}
+      {% endcall %}
+    </div>
+    <div class="col-xl-6 d-flex flex-column gap-4">
+      {% call card("Survey", icon_name="bi-clipboard-heart") %}
+        <p class="form-text mt-0 mb-3">Employees can answer once per survey period while the survey is open.</p>
+        {{ form_field(form.survey_open) }}
+        {{ form_field(form.current_survey_period) }}
+      {% endcall %}
+      {% call card("Organisation", icon_name="bi-building") %}
+        <p class="form-text mt-0 mb-3">Shown on the title page of generated reports.</p>
+        {{ form_field(form.organization_name) }}
+      {% endcall %}
+    </div>
+  </div>
+  <div class="mt-4">{{ form.submit(class="btn btn-primary") }}</div>
+</form>
 {% endblock %}

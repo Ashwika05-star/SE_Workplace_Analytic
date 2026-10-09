@@ -2,12 +2,12 @@
 {% from "partials/components.html" import page_header, kpi_card %}
 {% block title %}Admin dashboard{% endblock %}
 {% block content %}
-{{ page_header("Administrator dashboard") }}
+{{ page_header("Administrator dashboard", "Accounts, departments, settings and the safety of the data.") }}
 <div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">{{ kpi_card("Users (active / total)", summary.users_active ~ " / " ~ summary.users_total, link_url=url_for('admin.users'), link_text="Manage users") }}</div>
-  <div class="col-sm-6 col-xl-3">{{ kpi_card("Departments", summary.departments, link_url=url_for('admin.departments'), link_text="Manage departments") }}</div>
-  <div class="col-sm-6 col-xl-3">{{ kpi_card("Datasets in repository", summary.datasets, link_url=url_for('admin.repository'), link_text="Open repository") }}</div>
-  <div class="col-sm-6 col-xl-3">{{ kpi_card("Last backup", summary.last_backup.created_at|dt if summary.last_backup else "No backups yet", link_url=url_for('admin.backups'), link_text="Backup & restore", text_value=True) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ kpi_card("Users (active / total)", summary.users_active ~ " / " ~ summary.users_total, "People who can log in right now, out of all accounts.", url_for('admin.users'), "Manage users", icon_name="bi-person-gear") }}</div>
+  <div class="col-sm-6 col-xl-3">{{ kpi_card("Departments", summary.departments, "Live organisation departments.", url_for('admin.departments'), "Manage departments", icon_name="bi-diagram-3") }}</div>
+  <div class="col-sm-6 col-xl-3">{{ kpi_card("Datasets in repository", summary.datasets, "Imported historical datasets, including archived ones.", url_for('admin.repository'), "Open repository", icon_name="bi-hdd-stack") }}</div>
+  <div class="col-sm-6 col-xl-3">{{ kpi_card("Last backup", summary.last_backup.created_at|dt if summary.last_backup else "No backups yet", "Take a backup before larger changes.", url_for('admin.backups'), "Backup & restore", text_value=True, icon_name="bi-cloud-arrow-down", tone="warning" if not summary.last_backup else "success") }}</div>
 </div>
 <div class="row g-4">
   <div class="col-lg-6">{% include "partials/_account_card.html" %}</div>

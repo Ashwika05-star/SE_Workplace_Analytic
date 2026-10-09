@@ -3,16 +3,18 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 {{ page_header(title) }}
-<div class="row"><div class="col-lg-6">
+<div class="row"><div class="col-lg-7 col-xl-6">
   {% call card() %}
     {% if user and user.employee_code and form.role %}
       {{ alert("Linked to employee record " ~ user.employee_code ~ ", so the role stays Employee.", "info") }}
     {% endif %}
-    <form method="post" novalidate>
+    <form method="post" novalidate data-loading="Saving…">
       {{ form.hidden_tag() }}
       {{ form_fields(form) }}
-      {{ form.submit(class="btn btn-primary") }}
-      <a class="btn btn-link" href="{{ url_for('admin.users') }}">Cancel</a>
+      <div class="d-flex gap-2">
+        {{ form.submit(class="btn btn-primary") }}
+        <a class="btn btn-outline-secondary" href="{{ url_for('admin.users') }}">Cancel</a>
+      </div>
     </form>
   {% endcall %}
 </div></div>

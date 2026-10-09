@@ -1,5 +1,5 @@
 {% from "partials/components.html" import card, definition_list %}
-{% call card("Your account", "h-100") %}
+{% call card("Your account", "h-100", icon_name="bi-person-circle") %}
   {{ definition_list([
     ("Name", current_user.full_name),
     ("Username", current_user.username),

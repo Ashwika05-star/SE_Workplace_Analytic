@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, data_table, post_button %}
+{% from "partials/components.html" import page_header, data_table, post_button, icon %}
 {% block title %}Departments{% endblock %}
 {% block content %}
 {% call page_header("Departments", "A department that still has employees cannot be deleted.") %}
-  <a class="btn btn-primary" href="{{ url_for('admin.department_create') }}">Create department</a>
+  <a class="btn btn-primary" href="{{ url_for('admin.department_create') }}">{{ icon("bi-plus-lg") }} Create department</a>
 {% endcall %}
-{% call data_table(["Name", "Description", ("Employees", "numeric"), ("Actions", "end")], is_empty=not departments, empty_message="No departments yet.") %}
+{% call data_table(["Name", "Description", ("Employees", "numeric"), ("Actions", "end")], is_empty=not departments, empty_message="No departments yet.", empty_icon="bi-diagram-3") %}
   {% for dept in departments %}
     <tr>
       <td class="fw-semibold">{{ dept.name }}</td>
@@ -16,7 +16,7 @@
         {% if dept.employee_count == 0 %}
           {{ post_button(url_for('admin.department_delete', department_id=dept.id), 'Delete', confirm_form, 'outline-danger', 'Delete department ' ~ dept.name ~ '?') }}
         {% else %}
-          <button class="btn btn-sm btn-outline-danger" disabled title="Departments with employees cannot be deleted">Delete</button>
+          <span class="d-inline-block" tabindex="0" title="Departments with employees cannot be deleted"><button class="btn btn-sm btn-outline-danger" disabled>Delete</button></span>
         {% endif %}
       </td>
     </tr>

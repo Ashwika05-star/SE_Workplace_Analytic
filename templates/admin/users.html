@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, data_table, stat_badge, post_button %}
+{% from "partials/components.html" import page_header, data_table, stat_badge, status_pill, post_button, icon %}
 {% block title %}Users{% endblock %}
 {% block content %}
-{% call page_header("Users") %}<a class="btn btn-primary" href="{{ url_for('admin.user_create') }}">Create user</a>{% endcall %}
-{% call data_table(["Username", "Name", "Email", "Role", "Employee code", "Status", "Last login", ("Actions", "end")], is_empty=not users) %}
+{% call page_header("Users", "Create accounts, change roles, reset passwords and switch access on or off.") %}<a class="btn btn-primary" href="{{ url_for('admin.user_create') }}">{{ icon("bi-person-plus") }} Create user</a>{% endcall %}
+{% call data_table(["Username", "Name", "Email", "Role", "Employee code", "Status", "Last login", ("Actions", "end")], is_empty=not users, empty_icon="bi-people") %}
   {% for user in users %}
     <tr>
       <td class="fw-semibold">{{ user.username }}{% if user.id == current_user.id %} {{ stat_badge("you", "info") }}{% endif %}</td>
       <td>{{ user.full_name }}</td>
       <td>{{ user.email }}</td>
-      <td>{{ role_labels[user.role] }}</td>
+      <td>{{ stat_badge(role_labels[user.role], {'admin': 'primary', 'hr': 'info'}.get(user.role, 'neutral')) }}</td>
       <td>{{ user.employee_code or '—' }}</td>
-      <td>{{ stat_badge("Active", "success") if user.is_active else stat_badge("Inactive", "neutral") }}</td>
-      <td class="small-text">{{ user.last_login|dt }}</td>
+      <td>{{ status_pill(user.is_active) }}</td>
+      <td class="small-text text-nowrap">{{ user.last_login|dt }}</td>
       <td class="text-end text-nowrap">
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.user_edit', user_id=user.id) }}">Edit</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.user_reset_password', user_id=user.id) }}">Reset password</a>
