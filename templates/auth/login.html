@@ -1,20 +1,22 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import card, form_field %}
+{% from "partials/components.html" import form_field, icon %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-sm-8 col-md-5 col-lg-4">
-    {% call card() %}
-      <h1 class="h4 mb-4">Log in</h1>
-      <form method="post" novalidate>
+<div class="auth-card">
+  <div class="auth-brand"><span class="brand-mark">{{ icon("bi-activity") }}</span> Workplace Analytics</div>
+  <p class="auth-tagline">How well-being relates to performance and attrition — explored with transparent statistics.</p>
+  <div class="card">
+    <div class="card-body p-4">
+      <h1 class="section-title mb-3">Log in</h1>
+      <form method="post" novalidate data-loading="Logging in…">
         {{ form.hidden_tag() }}
         {{ form_field(form.username, autofocus=true, autocomplete="username") }}
         {{ form_field(form.password, autocomplete="current-password") }}
         {{ form_field(form.remember) }}
         {{ form.submit(class="btn btn-primary w-100") }}
       </form>
-      <p class="small-text text-muted mt-3 mb-0">New employee? <a href="{{ url_for('auth.register') }}">Register with your employee code</a>.</p>
-    {% endcall %}
+    </div>
   </div>
+  <p class="auth-footer">New employee? <a href="{{ url_for('auth.register') }}">Register with your employee code</a></p>
 </div>
 {% endblock %}

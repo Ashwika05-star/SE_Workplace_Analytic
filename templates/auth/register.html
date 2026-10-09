@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import card, form_field %}
+{% from "partials/components.html" import form_field, icon %}
 {% block title %}Register{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-sm-10 col-md-6 col-lg-5">
-    {% call card() %}
-      <h1 class="h4 mb-1">Employee registration</h1>
-      <p class="text-muted small-text mb-4">Accounts are linked to your employee record using the one-time code issued by HR.</p>
-      <form method="post" novalidate>
+<div class="auth-card auth-card--wide">
+  <div class="auth-brand"><span class="brand-mark">{{ icon("bi-activity") }}</span> Workplace Analytics</div>
+  <p class="auth-tagline">Create your employee account with the one-time code you received from HR.</p>
+  <div class="card">
+    <div class="card-body p-4">
+      <h1 class="section-title mb-3">Employee registration</h1>
+      <form method="post" novalidate data-loading="Creating account…">
         {{ form.hidden_tag() }}
         {{ form_field(form.employee_code, autofocus=true) }}
         {{ form_field(form.username, autocomplete="username") }}
@@ -16,8 +17,8 @@
         {{ form_field(form.confirm_password, autocomplete="new-password") }}
         {{ form.submit(class="btn btn-primary w-100") }}
       </form>
-      <p class="small-text text-muted mt-3 mb-0">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>
-    {% endcall %}
+    </div>
   </div>
+  <p class="auth-footer">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
 </div>
 {% endblock %}
