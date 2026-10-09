@@ -1,9 +1,14 @@
 """Visualization — builds Plotly figure specs as plain JSON (no Flask, no DB).
 
-THEME is the ONLY place chart colours and fonts are defined (CLAUDE.md Section 17).
-Categorical colours are used in this fixed order and never cycled; they were checked with
-a colour-vision-deficiency validator (adjacent pairs pass). Three of them are lighter than
-3:1 against white, so every chart on a page is accompanied by a table of the same numbers.
+THEME is the ONLY place chart colours and fonts are defined (CLAUDE.md Section 17). It holds a
+light and a dark variant; both are embedded in every figure (layout.meta.theme) so the browser can
+switch a chart to dark mode without any colour living in JavaScript (static/js/charts.js only reads
+these values). The light values are the defaults and are also used for the PDF charts.
+
+Categorical colours are used in a fixed order and never cycled. Both variants were checked with a
+colour-vision-deficiency validator (lightness band, chroma, adjacent CVD separation, normal-vision
+separation, contrast); one light colour is below 3:1 against white, so every chart also has a
+"View data table" with the same numbers.
 """
 from __future__ import annotations
 
@@ -12,21 +17,39 @@ import json
 import plotly.graph_objects as go
 import plotly.io as pio
 
+_LIGHT = {
+    "text_color": "#0F172A",
+    "muted_text_color": "#64748B",
+    "surface": "#FFFFFF",
+    "grid_color": "#EEF0F4",
+    "axis_color": "#E5E7EB",
+    # Indigo (brand primary), teal, orange, magenta, ochre — validated on a white card.
+    "categorical": ["#5B5BD6", "#0D9488", "#EB6834", "#D946A8", "#CA8A04"],
+    # Sequential (magnitude): one hue, light to dark.
+    "sequential": ["#EEF0FF", "#D4D6FB", "#B0B2F4", "#8C8DEA", "#6A6ADD", "#4F4FC4", "#3B3BA0"],
+    # Diverging (polarity, e.g. correlations −1..+1): rose ↔ neutral grey ↔ indigo.
+    "diverging": [[0.0, "#BE123C"], [0.25, "#F4A3B5"], [0.5, "#F1F2F6"], [0.75, "#A9A9F0"], [1.0, "#3B3BA0"]],
+}
+_DARK = {
+    "text_color": "#E5E7EB",
+    "muted_text_color": "#94A3B8",
+    "surface": "#131A2E",
+    "grid_color": "#222B45",
+    "axis_color": "#2D3754",
+    # Same hues, stepped for the dark card surface — validated against #131A2E.
+    "categorical": ["#7373EC", "#11A796", "#D9672C", "#DD55AE", "#B88508"],
+    "sequential": ["#1B2140", "#28306A", "#373F93", "#4B53B8", "#6A70D6", "#8E92EA", "#B7BAF7"],
+    "diverging": [[0.0, "#F43F5E"], [0.25, "#8A3149"], [0.5, "#2A3350"], [0.75, "#4F51A8"], [1.0, "#8E92EA"]],
+}
+
 THEME = {
-    "font_family": "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+    "font_family": "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
     "font_size": 13,
-    "text_color": "#1f2933",
-    "muted_text_color": "#5f6b7a",
-    "surface": "#ffffff",
-    "grid_color": "#e8ebef",
-    "axis_color": "#c9cfd6",
-    # Categorical slots, fixed order (blue, orange, aqua, yellow, magenta, green, violet, red).
-    "categorical": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"],
-    # Sequential (magnitude) — one hue, light to dark.
-    "sequential": ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"],
-    # Diverging (polarity, e.g. correlations −1..+1) — red ↔ neutral grey ↔ blue.
-    "diverging": [[0.0, "#b23a3a"], [0.25, "#e8a3a2"], [0.5, "#f0efec"], [0.75, "#86b6ef"], [1.0, "#1c5cab"]],
-    "bar_gap": 0.25,
+    **_LIGHT,            # light values at the top level: the default, and used by the PDF charts
+    "light": _LIGHT,
+    "dark": _DARK,
+    "bar_gap": 0.3,
+    "transparent": "rgba(0,0,0,0)",
 }
 
 
@@ -78,20 +101,32 @@ class Visualization:
 
     def _apply_theme(self, figure: go.Figure, data: dict) -> None:
         axis = {"gridcolor": THEME["grid_color"], "linecolor": THEME["axis_color"], "zeroline": False,
-                "tickfont": {"color": THEME["muted_text_color"]}}
+                "tickfont": {"color": THEME["muted_text_color"]}, "title": {"font": {"color": THEME["muted_text_color"]}}}
         figure.update_layout(
             font={"family": THEME["font_family"], "size": THEME["font_size"], "color": THEME["text_color"]},
-            paper_bgcolor=THEME["surface"], plot_bgcolor=THEME["surface"],
+            # Transparent: the chart sits on the card, whatever the card colour (light or dark mode).
+            paper_bgcolor=THEME["transparent"], plot_bgcolor=THEME["transparent"],
             margin={"l": 60, "r": 20, "t": 40, "b": 60}, bargap=THEME["bar_gap"],
             # Legend above the plot, so it never collides with the x-axis title.
             legend={"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom",
                     "font": {"color": THEME["text_color"]}},
             hoverlabel={"font": {"family": THEME["font_family"]}},
-            xaxis={**axis, "title": {"text": data.get("x_title", "")}},
-            yaxis={**axis, "title": {"text": data.get("y_title", "")},
+            xaxis={**axis, "title": {"text": data.get("x_title", ""), "font": {"color": THEME["muted_text_color"]}}},
+            yaxis={**axis, "title": {"text": data.get("y_title", ""), "font": {"color": THEME["muted_text_color"]}},
                    **({"range": data["y_range"]} if data.get("y_range") else {})},
+            # Both colour variants travel with the figure; static/js/charts.js applies the right one.
+            meta={"theme": {"light": _variant(_LIGHT, data), "dark": _variant(_DARK, data)}},
         )
         if data.get("heatmap_axes"):
             figure.update_yaxes(autorange="reversed")
             # Taller canvas so each cell's value stays readable with ~13 variables.
             figure.update_layout(height=max(420, 40 * len(data["y"]) + 160), margin={"l": 170, "b": 150})
+
+
+def _variant(palette: dict, data: dict) -> dict:
+    scale = palette["diverging"]
+    if data.get("scale") == "sequential":
+        steps = palette["sequential"]
+        scale = [[i / (len(steps) - 1), c] for i, c in enumerate(steps)]
+    return {"text": palette["text_color"], "muted": palette["muted_text_color"], "grid": palette["grid_color"],
+            "axis": palette["axis_color"], "categorical": palette["categorical"], "colorscale": scale}
