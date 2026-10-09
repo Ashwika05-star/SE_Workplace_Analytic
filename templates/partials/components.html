@@ -1,54 +1,89 @@
 {#
-  Reusable UI components. Every page builds its UI from these macros, so a redesign
-  only touches this file and the :root theme in static/css/app.css.
-  Colours come from CSS classes defined in app.css — never inline styles here.
+  Reusable UI components. Every page builds its UI from these macros, so a redesign only
+  touches this file and the token block in static/css/app.css. Colours come from CSS classes
+  defined in app.css — never inline styles here. Behaviour (sorting, search, count-up, modals)
+  is attached by static/js/app.js through the classes and data-attributes used below.
 #}
+
+{# Bootstrap Icons glyph; decorative unless a label is given. #}
+{% macro icon(name, label=None) %}<i class="bi {{ name }}"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}></i>{% endmacro %}
 
 {# Page title row; optional action buttons via {% call page_header(...) %}...{% endcall %}. #}
 {% macro page_header(title, subtitle=None) %}
-<div class="page-header d-flex flex-wrap justify-content-between align-items-center">
+<div class="page-header d-flex flex-wrap justify-content-between align-items-start">
   <div>
-    <h1 class="h3 mb-1">{{ title }}</h1>
+    <h1 class="page-title">{{ title }}</h1>
     {% if subtitle %}<p class="page-header-subtitle">{{ subtitle }}</p>{% endif %}
   </div>
-  {% if caller is defined %}<div class="d-flex flex-wrap gap-2">{{ caller() }}</div>{% endif %}
+  {% if caller is defined %}<div class="d-flex flex-wrap gap-2 align-items-center">{{ caller() }}</div>{% endif %}
 </div>
 {% endmacro %}
 
+{# Section heading inside a page. #}
+{% macro section_title(text, icon_name=None) %}<h2 class="section-title">{% if icon_name %}{{ icon(icon_name) }} {% endif %}{{ text }}</h2>{% endmacro %}
+
 {# Card wrapper; body comes from {% call card(...) %}. #}
-{% macro card(title=None, extra_class="", body=True) %}
+{% macro card(title=None, extra_class="", body=True, icon_name=None) %}
 <div class="card {{ extra_class }}">
-  {% if title %}<div class="card-header">{{ title }}</div>{% endif %}
+  {% if title %}<div class="card-header"><span>{% if icon_name %}{{ icon(icon_name) }} {% endif %}{{ title }}</span></div>{% endif %}
   {% if body %}<div class="card-body">{{ caller() }}</div>{% else %}{{ caller() }}{% endif %}
 </div>
 {% endmacro %}
 
-{# One headline number. `value` is shown large unless text_value=True (for dates/labels). #}
-{% macro kpi_card(label, value, hint=None, link_url=None, link_text=None, text_value=False) %}
+{#
+  One headline number with an icon and a short caption. Numeric values count up on load
+  (static/js/app.js, skipped with reduced motion); text_value=True for dates/labels.
+  tone: primary | success | warning | danger (icon colour only).
+#}
+{% macro kpi_card(label, value, hint=None, link_url=None, link_text=None, text_value=False, icon_name="bi-bar-chart", tone="primary") %}
 <div class="card kpi-card h-100">
   <div class="card-body">
-    <div class="kpi-label">{{ label }}</div>
-    <div class="{{ 'kpi-value-text' if text_value else 'kpi-value' }}">{{ value }}</div>
+    <div class="kpi-top">
+      <div class="kpi-label">{{ label }}</div>
+      <span class="kpi-icon{{ ' kpi-icon--' ~ tone if tone != 'primary' }}">{{ icon(icon_name) }}</span>
+    </div>
+    {% if text_value %}<div class="kpi-value-text">{{ value }}</div>
+    {% else %}<div class="kpi-value" data-countup>{{ value }}</div>{% endif %}
     {% if hint %}<div class="kpi-hint">{{ hint }}</div>{% endif %}
-    {% if link_url %}<a href="{{ link_url }}" class="small-text">{{ link_text }}</a>{% endif %}
+    {% if link_url %}<a class="kpi-link" href="{{ link_url }}">{{ link_text }} {{ icon("bi-arrow-right-short") }}</a>{% endif %}
   </div>
 </div>
 {% endmacro %}
 
 {# Small coloured label. kind: success | warning | danger | info | neutral | primary #}
-{% macro stat_badge(text, kind="neutral") %}<span class="stat-badge stat-badge--{{ kind }}">{{ text }}</span>{% endmacro %}
+{% macro stat_badge(text, kind="neutral", icon_name=None) %}<span class="stat-badge stat-badge--{{ kind }}">{% if icon_name %}{{ icon(icon_name) }}{% endif %}{{ text }}</span>{% endmacro %}
+
+{# Active / inactive style status pill. #}
+{% macro status_pill(active, on="Active", off="Inactive") %}<span class="stat-badge stat-badge--{{ 'success' if active else 'neutral' }}"><span class="status-dot"></span>{{ on if active else off }}</span>{% endmacro %}
+
+{# Which data source a page shows. source: historical | survey #}
+{% macro source_badge(source) %}{% if source == "survey" %}{{ stat_badge("Live survey", "success", "bi-clipboard-heart") }}{% else %}{{ stat_badge("Historical · IBM", "info", "bi-database") }}{% endif %}{% endmacro %}
+
+{# p-value as a badge: teal when below alpha (significant), grey otherwise. #}
+{% macro p_badge(p, alpha=0.05) %}{% if p is none %}<span class="stat-badge stat-badge--neutral">—</span>{% else %}<span class="stat-badge stat-badge--{{ 'success' if p < alpha else 'neutral' }}">{{ p|pval }}</span>{% endif %}{% endmacro %}
+
+{# Effect size label (strength of association, not good/bad) as a badge. #}
+{% macro effect_label_badge(label, prefix="") %}{% set kinds = {'negligible': 'neutral', 'small': 'info', 'medium': 'warning', 'large': 'primary'} %}<span class="stat-badge stat-badge--{{ kinds.get(label, 'neutral') }}">{{ prefix }}{{ label or '—' }}</span>{% endmacro %}
+
+{# Effect size value with its label. #}
+{% macro effect_badge(value, label) %}{% set kinds = {'negligible': 'neutral', 'small': 'info', 'medium': 'warning', 'large': 'primary'} %}<span class="stat-badge stat-badge--{{ kinds.get(label, 'neutral') }}">{{ value|num if value is not none else '—' }}{% if label %} · {{ label }}{% endif %}</span>{% endmacro %}
+
+{# Significant yes/no. #}
+{% macro sig_badge(significant) %}{% if significant %}{{ stat_badge("Significant", "success", "bi-check-circle") }}{% else %}{{ stat_badge("Not significant", "neutral") }}{% endif %}{% endmacro %}
 
 {# Message box. kind: success | warning | danger | info #}
 {% macro alert(message, kind="info", dismissible=False) %}
-<div class="alert app-alert app-alert--{{ kind }}{{ ' alert-dismissible fade show' if dismissible }}" role="alert">
-  {{ message }}
+{% set icons = {'success': 'bi-check-circle', 'warning': 'bi-exclamation-triangle', 'danger': 'bi-exclamation-octagon', 'info': 'bi-info-circle'} %}
+<div class="alert app-alert app-alert--{{ kind }}{{ ' alert-dismissible fade show' if dismissible }}" role="{{ 'alert' if kind == 'danger' else 'status' }}">
+  {{ icon(icons.get(kind, 'bi-info-circle')) }}<div>{{ message }}</div>
   {% if dismissible %}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>{% endif %}
 </div>
 {% endmacro %}
 
-{# Shown when a list/page has nothing to display yet. #}
-{% macro empty_state(message, action_url=None, action_text=None) %}
+{# Shown when a list/page has nothing to display yet: icon + one sentence + action. #}
+{% macro empty_state(message, action_url=None, action_text=None, icon_name="bi-inbox") %}
 <div class="empty-state">
+  <span class="empty-state-icon">{{ icon(icon_name) }}</span>
   <p class="empty-state-message">{{ message }}</p>
   {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_text }}</a>{% endif %}
 </div>
@@ -58,24 +93,25 @@
 {% macro help_link(term_id) %}{% if glossary_terms and term_id in glossary_terms %}<a class="help-link" href="{{ url_for('help.methodology') }}#term-{{ term_id }}" title="{{ glossary_terms[term_id][0] }}: {{ glossary_terms[term_id][1] }}" aria-label="What is {{ glossary_terms[term_id][0] }}?">?</a>{% endif %}{% endmacro %}
 
 {#
-  Table inside a card. headers: list of labels, or (label, "numeric") pairs for right-aligned
-  number columns; an optional third element names a glossary entry for a "?" link. Rows come from {% call data_table(...) %}<tr>...</tr>{% endcall %}.
-  When is_empty is true the empty_state is shown instead of rows.
+  Table inside a card. headers: list of labels, or (label, "numeric"|"end"|"", glossary_id) tuples.
+  Rows come from {% call data_table(...) %}<tr>...</tr>{% endcall %}. Columns sort on click and a
+  search box appears for tables with more than 10 rows (static/js/app.js). Sticky header, zebra rows.
 #}
-{% macro data_table(headers, is_empty=False, empty_message="No records yet.", title=None, compact=False) %}
-<div class="card">
-  {% if title %}<div class="card-header">{{ title }}</div>{% endif %}
-  <div class="table-responsive">
-    <table class="table {{ 'table-sm' if compact else 'table-hover' }} align-middle mb-0">
-      <thead class="table-light"><tr>
+{% macro data_table(headers, is_empty=False, empty_message="No records yet.", title=None, compact=False, empty_icon="bi-inbox") %}
+<div class="card table-card">
+  {% if title %}<div class="card-header"><span>{{ title }}</span><div data-table-tools></div></div>
+  {% else %}<div class="card-header table-tools-only" data-table-tools hidden></div>{% endif %}
+  <div class="table-scroll">
+    <table class="table {{ 'js-table table-striped' if not is_empty }} {{ 'table-sm' if compact else 'table-hover' }} align-middle">
+      <thead><tr>
         {% for header in headers %}
-          {% if header is string %}<th>{{ header }}</th>
-          {% else %}<th class="{{ 'table-numeric' if header[1] == 'numeric' else 'text-end' if header[1] == 'end' else '' }}">{{ header[0] }}{% if header|length > 2 %} {{ help_link(header[2]) }}{% endif %}</th>{% endif %}
+          {% if header is string %}<th scope="col">{{ header }}</th>
+          {% else %}<th scope="col" class="{{ 'table-numeric' if header[1] == 'numeric' else 'text-end' if header[1] == 'end' else '' }}">{{ header[0] }}{% if header|length > 2 %} {{ help_link(header[2]) }}{% endif %}</th>{% endif %}
         {% endfor %}
       </tr></thead>
       <tbody>
         {% if is_empty %}
-          <tr><td colspan="{{ headers|length }}">{{ empty_state(empty_message) }}</td></tr>
+          <tr class="table-empty-row"><td colspan="{{ headers|length }}">{{ empty_state(empty_message, icon_name=empty_icon) }}</td></tr>
         {% else %}
           {{ caller() }}
         {% endif %}
@@ -85,30 +121,75 @@
 </div>
 {% endmacro %}
 
+{# The numbers behind a Plotly figure as a plain table (accessibility + exact values). #}
+{% macro figure_table(figure) %}
+{% set traces = figure.data or [] %}
+<div class="table-scroll">
+<table class="table table-sm table-striped mb-0">
+  {% if traces and traces[0].type == "heatmap" %}
+    {% set t = traces[0] %}
+    <thead><tr><th scope="col"></th>{% for x in t.x %}<th scope="col" class="table-numeric">{{ x }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for y in t.y %}{% set row = loop.index0 %}<tr><th scope="row">{{ y }}</th>{% for value in t.z[row] %}<td class="table-numeric">{{ value|num if value is not none else "—" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  {% elif traces %}
+    {% set layout = figure.layout or {} %}
+    {% set x_axis = layout.xaxis or {} %}
+    {% set x_title = (x_axis.title.text if x_axis.title is mapping else x_axis.title) or "Category" %}
+    <thead><tr><th scope="col">{{ x_title }}</th>{% for t in traces %}<th scope="col" class="table-numeric">{{ t.name or "Value" }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for x in (traces[0].x or []) %}{% set i = loop.index0 %}<tr><th scope="row">{{ x }}</th>{% for t in traces %}<td class="table-numeric">{{ t.y[i]|num if t.y and t.y|length > i and t.y[i] is not none else "—" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  {% endif %}
+</table>
+</div>
+{% endmacro %}
+
 {#
-  Plotly chart placeholder. `figure` is plain JSON built by analysis/visualization.py;
-  static/js/charts.js draws it. Every chart states its data source and n (Section 17).
+  Plotly chart card. `figure` is plain JSON built by analysis/visualization.py; static/js/charts.js
+  draws it in the current theme. Every chart states its data source and n (Section 17) and keeps
+  its numbers in a collapsible "View data table".
 #}
 {% macro chart_container(chart_id, title, figure, source_label, n) %}
 <div class="card chart-container h-100">
-  <div class="card-header d-flex justify-content-between flex-wrap gap-2">
+  <div class="card-header">
     <span>{{ title }}</span>
     <span class="chart-meta">Source: {{ source_label }} · n = {{ n }}</span>
   </div>
   <div class="card-body">
-    <div id="{{ chart_id }}" class="chart-body" data-chart-source="{{ chart_id }}-data"></div>
+    <div id="{{ chart_id }}" class="chart-body" data-chart-source="{{ chart_id }}-data" role="img" aria-label="{{ title }} (chart; the numbers are in the data table below)"></div>
     <script type="application/json" id="{{ chart_id }}-data">{{ figure|tojson }}</script>
   </div>
+  <details class="data-details">
+    <summary>View data table</summary>
+    {{ figure_table(figure) }}
+  </details>
 </div>
 {% endmacro %}
 
 {# Label/value pairs, e.g. a profile. pairs: list of (label, value). #}
 {% macro definition_list(pairs) %}
-<dl class="row mb-0">
+<dl class="row mb-0 definition-list">
   {% for label, value in pairs %}
-    <dt class="col-sm-4">{{ label }}</dt><dd class="col-sm-8{{ ' mb-0' if loop.last }}">{{ value if value is not none and value != '' else '—' }}</dd>
+    <dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7{{ ' mb-0' if loop.last }}">{{ value if value is not none and value != '' else '—' }}</dd>
   {% endfor %}
 </dl>
+{% endmacro %}
+
+{# Collapsible panel for technical details that should stay reachable but not be in the way. #}
+{% macro details_panel(summary, open=False, icon_name="bi-sliders") %}
+<details class="details-panel"{% if open %} open{% endif %}>
+  <summary>{{ icon(icon_name) }} {{ summary }}</summary>
+  <div class="details-panel-body">{{ caller() }}</div>
+</details>
+{% endmacro %}
+
+{# Horizontal step indicator. steps: list of (label, state) with state done | current | failed | todo. #}
+{% macro stepper(steps) %}
+<ol class="stepper" aria-label="Import progress">
+  {% for label, state in steps %}
+    <li class="stepper-item is-{{ state }}"{% if state == 'current' %} aria-current="step"{% endif %}>
+      <span class="stepper-dot">{% if state == 'done' %}{{ icon("bi-check-lg") }}{% elif state == 'failed' %}{{ icon("bi-x-lg") }}{% else %}{{ loop.index }}{% endif %}</span>
+      <span class="stepper-label">{{ label }}<span class="visually-hidden"> ({{ {'done': 'completed', 'current': 'current step', 'failed': 'failed', 'todo': 'not started'}[state] }})</span></span>
+    </li>
+  {% endfor %}
+</ol>
 {% endmacro %}
 
 {# One WTForms field with Bootstrap styling and validation errors. #}
@@ -122,13 +203,25 @@
 </div>
 {% elif field.type in ("MultiCheckboxField", "RadioField") %}
 <fieldset class="mb-3">
-  <legend class="form-label fs-6 fw-semibold">{{ field.label.text }}</legend>
+  <legend class="form-label">{{ field.label.text }}</legend>
   {% for option in field %}
     <div class="form-check">{{ option(class="form-check-input") }} {{ option.label(class="form-check-label") }}</div>
   {% endfor %}
   {% if field.description %}<div class="form-text">{{ field.description }}</div>{% endif %}
   {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
 </fieldset>
+{% elif field.type == "FileField" %}
+<div class="mb-3">
+  <span class="form-label d-block">{{ field.label.text }}</span>
+  <label class="dropzone{{ invalid }}" for="{{ field.id }}">
+    <span class="dropzone-icon">{{ icon("bi-cloud-arrow-up") }}</span>
+    <span><strong>Drag a CSV file here</strong> or click to choose one</span>
+    <span class="dropzone-file" aria-live="polite"></span>
+    {{ field(class="dropzone-input", **kwargs) }}
+  </label>
+  {% if field.description %}<div class="form-text">{{ field.description }}</div>{% endif %}
+  {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+</div>
 {% else %}
 <div class="mb-3">
   {{ field.label(class="form-label") }}
@@ -139,16 +232,23 @@
 {% endif %}
 {% endmacro %}
 
-{# Rule-based insight sentences; the final causation note is styled as a note. #}
-{% macro insights_panel(insights, title="Insights") %}
-<div class="card h-100">
-  <div class="card-header">{{ title }}</div>
-  <div class="card-body">
-    <ul class="insight-list mb-2">
-      {% for sentence in insights[:-1] %}<li>{{ sentence }}</li>{% endfor %}
-    </ul>
-    {% if insights %}<p class="insight-note mb-0">{{ insights[-1] }}</p>{% endif %}
+{# A radio field as a segmented toggle (e.g. data source). #}
+{% macro segmented_field(field) %}
+<fieldset class="mb-3">
+  <legend class="form-label">{{ field.label.text }}</legend>
+  <div class="segmented">
+    {% for option in field %}{{ option(class="btn-check") }}<label class="btn btn-sm" for="{{ option.id }}">{{ option.label.text }}</label>{% endfor %}
   </div>
+  {% if field.description %}<div class="form-text">{{ field.description }}</div>{% endif %}
+  {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+</fieldset>
+{% endmacro %}
+
+{# A select shown as a compact filter "chip" (highlighted when a value is chosen). #}
+{% macro filter_chip(field) %}
+<div class="filter-chip{{ ' is-active' if field.data }}">
+  {{ field.label(class="filter-chip-label") }}
+  {{ field(class="form-select form-select-sm") }}
 </div>
 {% endmacro %}
 
@@ -157,10 +257,42 @@
 {% for field in form if field.type not in ("CSRFTokenField", "SubmitField") %}{{ form_field(field) }}{% endfor %}
 {% endmacro %}
 
-{# One-click POST button (CSRF-protected). `confirm` asks the browser for confirmation first. #}
-{% macro post_button(action, label, form, variant="outline-secondary", confirm=None) %}
-<form method="post" action="{{ action }}" class="d-inline"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+{#
+  Rule-based insight sentences as readable cards: significant (teal), not significant (grey),
+  notes. The final causation note is always shown underneath.
+#}
+{% macro insights_panel(insights, title="Insights") %}
+{% set kind_icons = {'significant': 'bi-check-circle-fill', 'not-significant': 'bi-dash-circle', 'note': 'bi-info-circle'} %}
+<section class="insights" aria-label="{{ title }}">
+  <h2 class="section-title">{{ title }}</h2>
+  <div class="row g-3">
+    {% for sentence in insights[:-1] %}
+      {% set kind = sentence|insight_kind %}
+      {% set effect = sentence|insight_effect %}
+      <div class="col-xl-6">
+        <div class="insight-card insight-card--{{ kind }}">
+          <span class="insight-icon">{{ icon(kind_icons[kind]) }}</span>
+          <div>
+            <p>{{ sentence }}</p>
+            {% if kind != 'note' %}
+            <div class="insight-badges">
+              {{ sig_badge(kind == 'significant') }}
+              {% if effect %}{{ effect_label_badge(effect, "Effect: ") }}{% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% if insights %}<p class="insight-note">{{ icon("bi-info-circle") }} {{ insights[-1] }}</p>{% endif %}
+</section>
+{% endmacro %}
+
+{# One-click POST button (CSRF-protected). `confirm` opens the confirmation dialog first. #}
+{% macro post_button(action, label, form, variant="outline-secondary", confirm=None, icon_name=None, confirm_action=None) %}
+<form method="post" action="{{ action }}" class="d-inline"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-title="{{ label }}?" data-confirm-action="{{ confirm_action or label }}"{% endif %}>
   {{ form.hidden_tag() }}
-  <button type="submit" class="btn btn-sm btn-{{ variant }}">{{ label }}</button>
+  <button type="submit" class="btn btn-sm btn-{{ variant }}">{% if icon_name %}{{ icon(icon_name) }} {% endif %}{{ label }}</button>
 </form>
 {% endmacro %}
