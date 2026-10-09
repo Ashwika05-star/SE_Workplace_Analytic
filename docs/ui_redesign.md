@@ -1,0 +1,160 @@
+# UI/UX redesign (branch `ui-redesign`)
+
+This redesign changes **presentation only**. Controllers, models, the database, the REST API
+and every statistical calculation are untouched. The only Python changes are:
+
+| File | Why |
+|---|---|
+| `analysis/visualization.py` | Chart **theme** only: new palette, Inter font, transparent backgrounds, and a light + dark variant embedded in each figure so charts can switch with dark mode. No figure data changes. |
+| `app_core/__init__.py` | Template helpers only: the sidebar/breadcrumb data (`nav`), and the filters `initials`, `insight_kind`, `insight_effect` used to style insight cards. |
+| `utils/navigation.py` (new) | The per-role sidebar structure (groups, labels, icons) as plain data. |
+| `tests/test_conventions.py` | Two extra convention checks: scripts never set inline styles; templates load no remote assets. |
+
+All 410 tests pass, including the strict run (`-W error::RuntimeWarning -W error::DeprecationWarning`).
+
+## 1. Design system
+
+### Palette (all values are CSS variables in the single `:root` block of `static/css/app.css`)
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `--color-page-bg` | `#F6F7FB` | `#0B1020` | page background |
+| `--color-surface` | `#FFFFFF` | `#131A2E` | cards, tables, modals |
+| `--color-sidebar-bg` | `#1E1B4B` | `#0A0E1C` | sidebar (deep indigo) |
+| `--color-primary` / `-hover` | `#5B5BD6` / `#4747C2` | brighter variant | buttons, links, active nav |
+| `--color-success-accent` | `#14B8A6` (teal) | brighter | significant results, positive states |
+| `--color-warning-accent` | `#F59E0B` (amber) | brighter | notes, warnings |
+| `--color-danger` | `#E11D48` (rose) | brighter | errors, attrition highlights |
+| `--color-text` / `-muted` | `#0F172A` / `#64748B` | `#E5E7EB` / `#94A3B8` | text |
+| `--color-border` | `#E5E7EB` | `#253049` | dividers |
+| `--color-input-border` | `#8B95A7` | `#64748B` | form controls (≥ 3:1 contrast against the card, WCAG 1.4.11) |
+
+Text colour variants (`--color-success`, `--color-warning`) are darker than the accents so text on
+light backgrounds meets WCAG AA (4.5:1).
+
+**How dark mode works without breaking the "colours only in `:root`" rule:** every dark value is
+also declared in `:root` as a `--dark-*` variable. The `[data-theme="dark"]` selector only
+re-points `--color-*` to `var(--dark-*)`, so no colour literal exists outside `:root`
+(the existing convention test still enforces this).
+
+**Theme toggle:** button in the top bar (and top-left on the login page). The choice is stored in
+`localStorage` (wrapped in `try/catch`); with no stored choice the OS preference is used.
+`static/js/theme-init.js` runs in `<head>` before the page paints, so there is no flash of the
+wrong theme.
+
+### Charts
+`THEME` in `analysis/visualization.py` holds a light and a dark palette. Both are written into
+`figure.layout.meta.theme`; `static/js/charts.js` applies the variant for the current mode and
+redraws all charts on the `themechange` event. Categorical colours were checked for contrast
+against both card colours. Each chart keeps its title with data source and n, and now has a
+collapsible **"View data table"** showing the exact numbers behind it (built from the figure
+data by the `figure_table` macro).
+
+### Typography
+Inter (400/500/600/700, `static/vendor/fonts/inter/`, SIL Open Font License) loaded with
+`@font-face`. Page title 28px semibold (22px on phones), section titles 18px, body 15px,
+KPI numbers 32px with tabular figures.
+
+### Icons
+Bootstrap Icons 1.11.3, served locally from `static/vendor/bootstrap-icons/`. One icon per nav item
+(defined in `utils/navigation.py`) and per KPI card.
+
+### Components (`templates/partials/components.html`)
+All previous macro names and arguments still work; new optional arguments were added.
+
+| Macro | Notes |
+|---|---|
+| `page_header`, `section_title`, `card(icon_name=…)` | consistent headings |
+| `kpi_card(…, icon_name, tone)` | icon, caption, count-up animation, hover lift |
+| `stat_badge`, `status_pill`, `source_badge` | coloured pills; data-source badge in the top bar |
+| `p_badge`, `effect_badge`, `effect_label_badge`, `sig_badge` | p-values and effect sizes as coloured badges (teal = significant, grey = not) |
+| `help_link(term)` | "?" link to the glossary with the definition as a tooltip; used next to p-value, adjusted p, effect size, Cramér's V, rank-biserial r, φ, Spearman, Cronbach's alpha, fingerprint |
+| `data_table` | sortable columns, search box when > 10 rows, sticky header, zebra rows, horizontal scroll inside its card |
+| `chart_container` + `figure_table` | chart card with "View data table" |
+| `insights_panel` / `insight_card` | insights as cards; significant first, then not significant; long descriptive lists collapse |
+| `details_panel` | collapsible "Details" sections for technical content |
+| `stepper` | 4-step dataset import progress |
+| `form_field` (FileField → drag-and-drop zone), `segmented_field`, `filter_chip`, `segmented_links` | form building blocks |
+| `empty_state(…, icon_name)` | icon + one sentence + action button |
+| `post_button(…, icon_name, confirm_action)` | opens the shared confirmation modal instead of `confirm()` |
+
+### Interactivity (`static/js/app.js`, vanilla JS, no inline styles)
+Theme toggle · collapsible sidebar (remembered) · off-canvas sidebar on mobile (backdrop and
+Escape close it) · toasts (auto-dismiss after 6 s; errors stay until closed) · Bootstrap
+confirmation modal for every `data-confirm` form · loading state on submit (spinner + label,
+button disabled) · KPI count-up · table sorting (click, Enter or Space; `aria-sort` updated) and
+search · drag-and-drop upload with file name and size · filter chips highlight when set ·
+conditional fields (the survey-period field appears only for the live-survey source) · result
+tabs open automatically when a link points at an anchor inside them · survey wizard.
+`prefers-reduced-motion` disables animations and the count-up. Every control is reachable by
+keyboard with a visible focus ring; a "Skip to content" link is the first focusable element.
+
+## 2. Page-by-page changes, and what moved behind "Details"
+
+Nothing was removed: every feature, number and statistical detail is still on the page, at most
+one click away.
+
+| Page | What changed | Moved behind a collapsible / tab |
+|---|---|---|
+| Layout (all pages) | Grouped, collapsible sidebar with icons; top bar with breadcrumb, data-source badge, theme toggle, user menu (role badge, help, logout); flash banners → toasts | — |
+| Login / register | Centred card on a gradient, product name and one-line description | — |
+| Error pages (403/404/413/500) | Icon empty state with a "Go to my dashboard" button | — |
+| Admin dashboard | KPI cards with icons and captions | — |
+| Users | Role badges, active/inactive status pills, icon buttons | — |
+| Departments | Same table style; disabled delete has a tooltip | — |
+| Settings | Grouped into Statistics / Survey / Organisation cards with helper text | — |
+| Backup & restore | Restore buttons open a confirmation modal; file name shown muted | Technical explanation (SQLite online backup API, `backups/` folder) → "How backups work" |
+| Data repository | Status badges; file name under the dataset name | Table row counts → "Rows per database table" |
+| HR dashboard | Segmented Historical / Live survey toggle; department filter chip; KPI icons and scale captions | — |
+| Datasets | Status badges; empty state with upload action | — |
+| Upload dataset | Stepper (Upload → Validate → Clean → Store); drag-and-drop zone; loading state | — |
+| Dataset detail | Stepper shows progress or failure; validation as a pass/warning/fail checklist; cleaning log as a before/after summary plus readable steps | Affected row numbers → "Show affected rows" per check/step; columns not stored → collapsible panel |
+| Analysis index | Analyses as clickable choice cards with icons | — |
+| Run analysis / research question form | Data source as a segmented toggle; filters as chips; survey period only shown for live survey; "Running analysis…" loading state | — |
+| Analysis result | Tabs **Summary** (KPIs + insight cards) / **Charts** / **Statistical tests** (rankings, tests with p and effect-size badges, stratified, supplementary) / **Data tables** (descriptives, distributions, rates) | Method block, result ID, fingerprint, Reproduce button and **raw parameters JSON** → "Method & reproducibility" panel |
+| Research questions | Questions as clickable lists grouped by theme | — |
+| Question result | Answer highlighted at the top; step 4 shows badges instead of the full table | Full test table → "Statistical tests" tab |
+| Benchmark | Summary first, then charts and the test table with badges | "Distributions side by side" table → collapsible panel |
+| Hotspots | Segmented source toggle; factor links in a side card | — |
+| Reproduce | Large match / mismatch indicator; "Match" as a badge | — |
+| Reports | Download buttons with icons | — |
+| Employees / employee detail / feedback inbox | Segmented status filters; status pills; rating badges; icon buttons | — |
+| Employee dashboard | Welcome header; survey card with a clear call to action; latest answers as horizontal score bars (with organisation mean when the group is large enough); history chart; review cards | — |
+| Survey | One question per card, large rating buttons (Low / Medium / High / Very High; Bad / Good / Better / Best for work-life balance), progress bar, Back/Next, review screen with "Change" links, success screen. Without JavaScript all questions show on one page as before. | — |
+| My performance / feedback | KPI icons, rating badges | — |
+| Methodology & help | Card icons; clickable glossary index | — |
+
+**Labels rewritten in plain language:** dataset status "cleaned" is shown as "stored"; "Recent
+results" types show readable names ("Research question", "Department comparison"); rankings are
+titled "Strongest relationships with …"; KPI cards have one-line explanations.
+
+**Removed dead code:** the old sidebar/nav-pill CSS, `.sidebar-heading`, `.table-light`
+overrides and the unused survey submit-all rule.
+
+## 3. Accessibility checks
+- Text contrast meets WCAG AA in both themes (tokens checked against their backgrounds); form-control borders meet 3:1.
+- Charts are labelled (`role="img"` with a label that points to the data table); every chart has a data-table alternative.
+- Tables use `scope="col"` and sortable headers announce `aria-sort`.
+- Toasts use `role="status"` (errors use `role="alert"` and do not auto-dismiss).
+- Checked in the browser: all three roles, light and dark mode, desktop and 375 px mobile width
+  (no horizontal page scroll; wide tables scroll inside their card).
+
+## 4. How to switch back to the old UI
+The redesign lives only on the `ui-redesign` branch; `main` is unchanged.
+
+```bash
+git checkout main
+```
+
+Or, to view the last pre-redesign state by tag:
+
+```bash
+git checkout phase-11
+```
+
+To undo the redesign after a merge, revert the `UI:` commits (each is self-contained by module),
+or restore the old frontend files from `main`:
+
+```bash
+git checkout phase-11 -- templates static/css static/js analysis/visualization.py app_core/__init__.py
+```
