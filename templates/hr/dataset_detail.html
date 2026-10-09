@@ -25,12 +25,12 @@
   <p><a class="btn btn-primary" href="{{ url_for('hr.dataset_upload') }}">{{ icon("bi-upload") }} Upload a corrected file</a></p>
 {% endif %}
 
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg">{{ kpi_card("Data rows", report.row_count, icon_name="bi-list-ol") }}</div>
-  <div class="col-6 col-lg">{{ kpi_card("Columns", report.column_count, icon_name="bi-layout-three-columns") }}</div>
-  <div class="col-4 col-lg">{{ kpi_card("Checks passed", report.summary.pass if report.summary else 0, icon_name="bi-check-circle", tone="success") }}</div>
-  <div class="col-4 col-lg">{{ kpi_card("Warnings", report.summary.warning if report.summary else 0, icon_name="bi-exclamation-triangle", tone="warning") }}</div>
-  <div class="col-4 col-lg">{{ kpi_card("Failures", report.summary.fail if report.summary else 0, icon_name="bi-x-circle", tone="danger") }}</div>
+<div class="row row-cols-2 row-cols-md-3 row-cols-xxl-5 g-3 mb-4">
+  <div class="col">{{ kpi_card("Data rows", report.row_count, icon_name="bi-list-ol") }}</div>
+  <div class="col">{{ kpi_card("Columns", report.column_count, icon_name="bi-layout-three-columns") }}</div>
+  <div class="col">{{ kpi_card("Checks passed", report.summary.pass if report.summary else 0, icon_name="bi-check-circle", tone="success") }}</div>
+  <div class="col">{{ kpi_card("Warnings", report.summary.warning if report.summary else 0, icon_name="bi-exclamation-triangle", tone="warning") }}</div>
+  <div class="col">{{ kpi_card("Failures", report.summary.fail if report.summary else 0, icon_name="bi-x-circle", tone="danger") }}</div>
 </div>
 
 <h2 class="section-title">Validation checks</h2>

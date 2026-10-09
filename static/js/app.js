@@ -236,7 +236,7 @@
       current = index;
       steps.forEach(function (s, i) { s.classList.toggle("is-active", i === index); });
       var total = steps.length;
-      if (bar) { bar.value = Math.round((index / (total - 1)) * 100); }
+      if (bar) { bar.value = Math.round(((index + 1) / total) * 100); }
       if (label) { label.textContent = index < total - 1 ? "Question " + (index + 1) + " of " + (total - 1) : "Review your answers"; }
       if (index === total - 1 && review) {
         review.innerHTML = "";

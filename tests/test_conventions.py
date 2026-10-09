@@ -26,6 +26,20 @@ def test_no_hard_coded_colours_in_templates_or_js():
     assert offenders == []
 
 
+def test_no_inline_styles_set_from_js():
+    """Scripts toggle classes and attributes; they never write inline styles (redesign rule)."""
+    offenders = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "static" / "js").glob("*.js"))
+                 if re.search(r"\.style\.|setAttribute\(\s*[\"']style", p.read_text())]
+    assert offenders == []
+
+
+def test_frontend_assets_are_local():
+    """Everything the pages load is served from static/ so the demo works offline."""
+    remote = re.compile(r"""(?:src|href)\s*=\s*["']https?://""")
+    offenders = [str(p.relative_to(ROOT)) for p in _templates() if remote.search(p.read_text())]
+    assert offenders == []
+
+
 def test_css_colours_only_in_single_root_block():
     css = (ROOT / "static" / "css" / "app.css").read_text()
     assert css.count(":root") == 1

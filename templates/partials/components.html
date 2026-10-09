@@ -165,9 +165,9 @@
 
 {# Label/value pairs, e.g. a profile. pairs: list of (label, value). #}
 {% macro definition_list(pairs) %}
-<dl class="row mb-0 definition-list">
+<dl class="definition-list">
   {% for label, value in pairs %}
-    <dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7{{ ' mb-0' if loop.last }}">{{ value if value is not none and value != '' else '—' }}</dd>
+    <dt>{{ label }}</dt><dd>{{ value if value is not none and value != '' else '—' }}</dd>
   {% endfor %}
 </dl>
 {% endmacro %}
@@ -215,7 +215,7 @@
   <span class="form-label d-block">{{ field.label.text }}</span>
   <label class="dropzone{{ invalid }}" for="{{ field.id }}">
     <span class="dropzone-icon">{{ icon("bi-cloud-arrow-up") }}</span>
-    <span><strong>Drag a CSV file here</strong> or click to choose one</span>
+    <span><strong>Drag a file here</strong> or click to choose one</span>
     <span class="dropzone-file" aria-live="polite"></span>
     {{ field(class="dropzone-input", **kwargs) }}
   </label>
@@ -315,6 +315,6 @@
 {% macro post_button(action, label, form, variant="outline-secondary", confirm=None, icon_name=None, confirm_action=None) %}
 <form method="post" action="{{ action }}" class="d-inline"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-title="{{ label }}?" data-confirm-action="{{ confirm_action or label }}"{% endif %}>
   {{ form.hidden_tag() }}
-  <button type="submit" class="btn btn-sm btn-{{ variant }}">{% if icon_name %}{{ icon(icon_name) }} {% endif %}{{ label }}</button>
+  <button type="submit" class="btn btn-sm btn-{{ variant }} text-nowrap">{% if icon_name %}{{ icon(icon_name) }} {% endif %}{{ label }}</button>
 </form>
 {% endmacro %}

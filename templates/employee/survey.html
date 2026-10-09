@@ -15,7 +15,7 @@
       {% for item in status["items"] %}
         {% set field = form[item.name] %}
         <div class="card survey-step mb-3" data-question-label="{{ item.label }}">
-          <fieldset class="card-body p-4">
+          <div class="card-body p-4"><fieldset>
             <legend class="survey-question"><span class="survey-question-number">{{ loop.index }}</span>{{ field.label.text }}</legend>
             <div class="rating-options{{ ' rating-options--two' if item.type == 'yes_no' }}">
               {% for option in field %}
@@ -27,12 +27,12 @@
               {% endfor %}
             </div>
             {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-            <div class="invalid-feedback d-block" data-survey-hint hidden>Please choose an answer to continue.</div>
+            <div class="survey-hint" data-survey-hint hidden>Please choose an answer to continue.</div>
             <div class="survey-nav survey-js-only">
               {% if not loop.first %}<button type="button" class="btn btn-outline-secondary" data-survey-back>{{ icon("bi-arrow-left") }} Back</button>{% else %}<span></span>{% endif %}
               <button type="button" class="btn btn-primary" data-survey-next>{{ "Review answers" if loop.last else "Next" }} {{ icon("bi-arrow-right") }}</button>
             </div>
-          </fieldset>
+          </fieldset></div>
         </div>
       {% endfor %}
       <section class="card survey-step survey-js-only mb-3" aria-labelledby="review-heading">
