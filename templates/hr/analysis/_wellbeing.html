@@ -1,11 +1,14 @@
-{% from "partials/components.html" import kpi_card, data_table %}
+{# Well-being analysis sections; `section` is summary | tests | tables (set by analysis_result.html). #}
+{% from "partials/components.html" import kpi_card, data_table, help_link %}
 {% from "hr/analysis/_macros.html" import descriptives_table %}
 {% set m = result.metrics %}
+{% if section == "summary" %}
 <div class="row g-3 mb-4">
-  <div class="col-sm-4">{{ kpi_card("Mean Well-Being Index", m.wbi.mean|num, "SD " ~ (m.wbi.sd|num) ~ " · n = " ~ m.wbi.n) }}</div>
-  <div class="col-sm-4">{{ kpi_card("Cronbach's alpha (5 items)", m.cronbach_alpha.alpha|num if m.cronbach_alpha else "—", "≥ 0.70 = acceptable consistency") }}</div>
-  <div class="col-sm-4">{{ kpi_card("Working overtime", (m.overtime.percent_yes|num(1) ~ "%") if m.overtime else "—", ("n = " ~ m.overtime.n) if m.overtime else None) }}</div>
+  <div class="col-sm-4">{{ kpi_card("Mean Well-Being Index", m.wbi.mean|num, "Average of the five survey items (1–4). SD " ~ (m.wbi.sd|num) ~ " · n = " ~ m.wbi.n, icon_name="bi-heart-pulse") }}</div>
+  <div class="col-sm-4">{{ kpi_card("Cronbach's alpha (5 items)", m.cronbach_alpha.alpha|num if m.cronbach_alpha else "—", "How consistently the five items measure one thing; ≥ 0.70 = acceptable consistency.", url_for('help.methodology') ~ '#term-cronbach-alpha', "What is this?", icon_name="bi-bullseye", tone="warning" if m.cronbach_alpha and m.cronbach_alpha.alpha is not none and m.cronbach_alpha.alpha < 0.7 else "success") }}</div>
+  <div class="col-sm-4">{{ kpi_card("Working overtime", (m.overtime.percent_yes|num(1) ~ "%") if m.overtime else "—", ("Share answering yes · n = " ~ m.overtime.n) if m.overtime else None, icon_name="bi-clock-history", tone="warning") }}</div>
 </div>
+{% elif section == "tables" %}
 <div class="mb-4">{{ descriptives_table(m["items"] + [m.wbi]) }}</div>
 <div class="mb-4">
 {% call data_table(["Item", ("1", "numeric"), ("2", "numeric"), ("3", "numeric"), ("4", "numeric")], title="Response distribution (% of respondents)", compact=True) %}
@@ -14,3 +17,4 @@
   {% endfor %}
 {% endcall %}
 </div>
+{% endif %}

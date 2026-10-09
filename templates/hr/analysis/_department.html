@@ -1,5 +1,7 @@
+{# Department comparison sections; `section` is summary | tests | tables. #}
 {% from "partials/components.html" import data_table, stat_badge %}
 {% set m = result.metrics %}
+{% if section == "tables" %}
 <div class="mb-4">
 {% call data_table(["Department", ("n", "numeric")] + m["items"]|map(attribute="label")|list + [("Mean WBI", "numeric"), ("Mean performance", "numeric"), ("Attrition rate", "numeric"), ("Overtime", "numeric")], title="Department profile", compact=True) %}
   {% for d in m.departments %}
@@ -16,3 +18,4 @@
   {% endfor %}
 {% endcall %}
 </div>
+{% endif %}

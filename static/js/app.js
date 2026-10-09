@@ -281,4 +281,31 @@
     }, form);
     show(0);
   });
+  /* ---- Conditional fields: data-show-if="radioName=value" is shown only for that choice ---- */
+  each("[data-show-if]", function (block) {
+    var parts = block.getAttribute("data-show-if").split("=");
+    var form = block.closest("form");
+    if (!form) { return; }
+    function sync() {
+      var checked = form.querySelector('input[name="' + parts[0] + '"]:checked');
+      block.hidden = !checked || checked.value !== parts[1];
+    }
+    each('input[name="' + parts[0] + '"]', function (radio) { radio.addEventListener("change", sync); }, form);
+    sync();
+  });
+
+  /* ---- Tabs: open the tab that contains the URL #anchor (e.g. a hotspot link to a factor row) -- */
+  function revealHash() {
+    if (!window.location.hash || !window.bootstrap) { return; }
+    var target;
+    try { target = document.querySelector(window.location.hash); } catch (e) { return; }
+    var pane = target && target.closest(".tab-pane");
+    if (!pane || pane.classList.contains("active")) { return; }
+    var trigger = document.querySelector('[data-bs-target="#' + pane.id + '"]');
+    if (!trigger) { return; }
+    trigger.addEventListener("shown.bs.tab", function () { target.scrollIntoView(); }, { once: true });
+    window.bootstrap.Tab.getOrCreateInstance(trigger).show();
+  }
+  revealHash();
+  window.addEventListener("hashchange", revealHash);
 })();

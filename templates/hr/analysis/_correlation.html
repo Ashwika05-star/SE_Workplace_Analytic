@@ -1,5 +1,7 @@
+{# Correlation analysis sections; `section` is summary | tests | tables. #}
 {% from "partials/components.html" import data_table %}
 {% set mx = result.metrics.matrix %}
+{% if section == "tables" %}
 <div class="mb-4">
 {% call data_table(["Spearman ρ"] + mx.labels, title="Correlation matrix (ρ; * = significant after correction)", compact=True) %}
   {% for row in mx.rho %}{% set i = loop.index0 %}
@@ -10,3 +12,4 @@
   {% endfor %}
 {% endcall %}
 </div>
+{% endif %}

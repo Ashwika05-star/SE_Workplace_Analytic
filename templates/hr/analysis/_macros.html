@@ -1,12 +1,14 @@
-{% from "partials/components.html" import data_table, stat_badge %}
+{% from "partials/components.html" import data_table, stat_badge, p_badge, effect_badge, sig_badge, help_link %}
+{% set test_terms = {"mann_whitney": "mann-whitney", "chi_square": "chi-square", "chi_square_2x2": "chi-square", "fisher": "fisher", "spearman": "spearman"} %}
+{% set effect_terms = {"mann_whitney": "rank-biserial", "chi_square": "cramers-v", "chi_square_2x2": "phi", "fisher": "phi", "spearman": "spearman"} %}
 
 {# Full test results: test, reason, statistic, raw p, adjusted p, effect size, label, significance. #}
-{% macro tests_table(tests, title="Statistical tests") %}
+{% macro tests_table(tests, title="Statistical tests", alpha=0.05) %}
 {% call data_table(["Variables", "Test (and why)", "Statistic", ("Raw p", "numeric", "p-value"), ("Adjusted p", "numeric", "adjusted-p"), ("Effect size", "", "effect-size"), "Significant", ("n", "numeric")], title=title) %}
   {% for t in tests %}
     <tr>
       <td class="fw-semibold">{{ t.x_label }} × {{ t.y_label }}</td>
-      <td><div>{{ t.test_label }}</div><div class="small-text text-muted">{{ t.reason }}</div>
+      <td class="cell-wide"><div>{{ t.test_label }} {{ help_link(test_terms.get(t.test, "")) }}</div><div class="small-text text-muted">{{ t.reason }}</div>
         {% for w in t.warnings %}<div class="small-text">{{ stat_badge("warning", "warning") }} {{ w }}</div>{% endfor %}
         {% if t.secondary %}<div class="small-text text-muted">{{ t.secondary.test_label }}:
           {% if t.secondary.statistic is not none %}{{ t.secondary.statistic_name }} = {{ t.secondary.statistic|num }}, p = {{ t.secondary.p_value|pval }}{% else %}{{ t.secondary.note }}{% endif %}</div>{% endif %}
@@ -14,9 +16,9 @@
       {% if t.status == "ok" %}
         <td class="text-nowrap">{{ t.statistic_name }} = {{ t.statistic|num }}</td>
         <td class="table-numeric">{{ t.p_value|pval }}</td>
-        <td class="table-numeric">{{ t.adjusted_p|pval }}</td>
-        <td class="text-nowrap">{{ t.effect_size_name }} = {{ t.effect_size|num }}<br><span class="small-text text-muted">{{ t.effect_label }}{% if t.direction %}, {{ t.direction }}{% endif %}</span></td>
-        <td>{{ stat_badge("Yes", "success") if t.significant else stat_badge("No", "neutral") }}</td>
+        <td class="table-numeric">{{ p_badge(t.adjusted_p, alpha) }}</td>
+        <td class="text-nowrap"><span class="small-text text-muted">{{ t.effect_size_name }} {{ help_link(effect_terms.get(t.test, "")) }}</span><br>{{ effect_badge(t.effect_size, t.effect_label) }}{% if t.direction %}<div class="small-text text-muted">{{ t.direction }}</div>{% endif %}</td>
+        <td>{{ sig_badge(t.significant) }}</td>
       {% else %}
         <td colspan="5" class="small-text">{{ stat_badge("not tested", "warning") }} {{ t.message }}</td>
       {% endif %}
@@ -38,18 +40,18 @@
 {% endmacro %}
 
 {# Factors ranked by absolute effect size, well-being factors and context variables separately. #}
-{% macro rankings_tables(rankings, outcome_label) %}
+{% macro rankings_tables(rankings, outcome_label, alpha=0.05) %}
 <div class="row g-4 mb-4">
   {% for key, title in [("wellbeing", "Well-being factors (five survey items and OverTime)"), ("context", "Context variables")] %}
     <div class="col-xl-6">
-    {% call data_table(["Rank", "Factor", ("|Effect size|", "", "effect-size"), "Label", ("Adjusted p", "numeric", "adjusted-p"), "Significant"],
-                       title="Ranked by absolute effect size with " ~ outcome_label ~ ": " ~ title,
+    {% call data_table(["Rank", "Factor", ("|Effect size|", "", "effect-size"), ("Adjusted p", "numeric", "adjusted-p"), "Significant"],
+                       title="Strongest relationships with " ~ outcome_label ~ ": " ~ title,
                        compact=True, is_empty=not rankings[key], empty_message="No tested factors in this group.") %}
       {% for r in rankings[key] %}
         <tr><td>{{ loop.index }}</td><td class="fw-semibold">{{ r.label }}</td>
-          <td class="text-nowrap">{{ r.abs_effect|num }} <span class="small-text text-muted">{{ r.effect_size_name }}</span></td><td>{{ r.effect_label }}</td>
-          <td class="table-numeric">{{ r.adjusted_p|pval }}</td>
-          <td>{{ stat_badge("Yes", "success") if r.significant else stat_badge("No", "neutral") }}</td></tr>
+          <td class="text-nowrap">{{ effect_badge(r.abs_effect, r.effect_label) }} <span class="small-text text-muted">{{ r.effect_size_name }}</span></td>
+          <td class="table-numeric">{{ p_badge(r.adjusted_p, alpha) }}</td>
+          <td>{{ sig_badge(r.significant) }}</td></tr>
       {% endfor %}
     {% endcall %}
     </div>

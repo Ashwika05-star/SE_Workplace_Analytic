@@ -1,11 +1,15 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, alert, insights_panel, chart_container, definition_list, post_button, help_link %}
+{% from "partials/components.html" import page_header, card, alert, insights_panel, chart_container, definition_list, post_button, help_link, source_badge, details_panel, empty_state, icon %}
 {% from "hr/analysis/_macros.html" import tests_table %}
-{% block title %}{{ result.title }}{% endblock %}
+{% set is_question = saved.analysis_type == "question" %}
+{% set partial = "hr/analysis/_" ~ result.analysis_type ~ ".html" %}
+{% set has_tables = (result.metrics.groups if is_question else result.n) %}
+{% block title %}{{ "Research question" if is_question else result.title }}{% endblock %}
+{% block source_badge %}{{ source_badge(saved.data_source) }}{% endblock %}
 {% block content %}
-{% call page_header((result.title if saved.analysis_type != "question" else "Research question") ~ " — result #" ~ saved.id, result.data_source_label) %}
-  {{ post_button(url_for('hr.analysis_report', result_id=saved.id), "Generate report (PDF)", confirm_form, "primary") }}
-  {% if saved.analysis_type == "question" %}
+{% call page_header(("Research question" if is_question else result.title) ~ " — result #" ~ saved.id, result.data_source_label ~ " · n = " ~ result.n ~ " · " ~ (saved.created_at|dt)) %}
+  {{ post_button(url_for('hr.analysis_report', result_id=saved.id), "Generate report (PDF)", confirm_form, "primary", icon_name="bi-file-earmark-pdf") }}
+  {% if is_question %}
   <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.question_ask', question_id=result.question.id) }}">Ask again</a>
   {% else %}
   <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.analysis_run', analysis_type=result.analysis_type) }}">Run again</a>
@@ -13,10 +17,55 @@
   <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_results') }}">All results</a>
 {% endcall %}
 
+{% for note in result.notes %}{{ alert(note, "warning") }}{% endfor %}
+
+<ul class="nav nav-tabs result-tabs mb-4" role="tablist">
+  <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-summary" data-bs-toggle="tab" data-bs-target="#pane-summary" type="button" role="tab" aria-controls="pane-summary" aria-selected="true">{{ icon("bi-card-text") }} Summary</button></li>
+  {% if result.charts %}<li class="nav-item" role="presentation"><button class="nav-link" id="tab-charts" data-bs-toggle="tab" data-bs-target="#pane-charts" type="button" role="tab" aria-controls="pane-charts" aria-selected="false">{{ icon("bi-bar-chart-line") }} Charts</button></li>{% endif %}
+  {% if result.tests %}<li class="nav-item" role="presentation"><button class="nav-link" id="tab-tests" data-bs-toggle="tab" data-bs-target="#pane-tests" type="button" role="tab" aria-controls="pane-tests" aria-selected="false">{{ icon("bi-calculator") }} Statistical tests</button></li>{% endif %}
+  {% if has_tables %}<li class="nav-item" role="presentation"><button class="nav-link" id="tab-tables" data-bs-toggle="tab" data-bs-target="#pane-tables" type="button" role="tab" aria-controls="pane-tables" aria-selected="false">{{ icon("bi-table") }} Data tables</button></li>{% endif %}
+</ul>
+
+<div class="tab-content mb-4">
+  <div class="tab-pane fade show active" id="pane-summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="0">
+    {% set section = "summary" %}
+    {% if is_question %}{% include partial %}
+    {% else %}
+      {% if result.n %}{% include partial %}{% endif %}
+      {{ insights_panel(insights) }}
+    {% endif %}
+  </div>
+  {% if result.charts %}
+  <div class="tab-pane fade" id="pane-charts" role="tabpanel" aria-labelledby="tab-charts" tabindex="0">
+    <div class="row g-4">
+      {% for chart in result.charts %}
+        <div class="{{ 'col-12' if result.charts|length == 1 or chart.chart_type == 'heatmap' else 'col-xl-6' }}">
+          {{ chart_container("chart-" ~ chart.id, chart.title, chart.figure, result.data_source_label, result.n) }}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% if result.tests %}
+  <div class="tab-pane fade" id="pane-tests" role="tabpanel" aria-labelledby="tab-tests" tabindex="0">
+    <p class="small-text text-muted">{{ icon("bi-info-circle") }} All tests in this run form one correction family; significance is decided on the adjusted p-value {{ help_link("adjusted-p") }} (α = {{ result.settings.alpha }}).</p>
+    {% set section = "tests" %}
+    {% if not is_question and result.n %}{% include partial %}{% endif %}
+    <div class="mb-4">{{ tests_table(result.tests, "Test results (this question is its own correction family)" if is_question else "Statistical tests", result.settings.alpha) }}</div>
+  </div>
+  {% endif %}
+  {% if has_tables %}
+  <div class="tab-pane fade" id="pane-tables" role="tabpanel" aria-labelledby="tab-tables" tabindex="0">
+    {% set section = "tables" %}
+    {% include partial %}
+  </div>
+  {% endif %}
+</div>
+
 {% set correction_names = {"benjamini_hochberg": "Benjamini–Hochberg (false discovery rate)", "bonferroni": "Bonferroni"} %}
-<div class="row g-4 mb-4">
-  <div class="col-lg-5">
-    {% call card("Method", "h-100") %}
+{% call details_panel("Method & reproducibility", icon_name="bi-gear") %}
+  <div class="row g-4">
+    <div class="col-lg-7">
       {{ definition_list([
         ("Data source", result.data_source_label),
         ("Dataset" if saved.data_source == "historical" else "Survey period", saved.dataset_name if saved.data_source == "historical" else saved.parameters.survey_period),
@@ -26,39 +75,21 @@
         ("Correction", correction_names.get(result.settings.correction_method, result.settings.correction_method)),
         ("Minimum n / group", result.settings.min_sample_size ~ " / " ~ result.settings.min_group_size),
         ("Run by", saved.creator_name ~ ", " ~ (saved.created_at|dt)),
+        ("Result ID", saved.id),
       ]) }}
-      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-        <span class="small-text">Fingerprint {{ help_link("fingerprint") }}
-          <code title="{{ saved.fingerprint or 'not recorded (result saved before Phase 11)' }}">{{ saved.fingerprint_short or "not recorded" }}</code></span>
-        {{ post_button(url_for('hr.analysis_reproduce', result_id=saved.id), "Reproduce", confirm_form, "outline-secondary") }}
-      </div>
-    {% endcall %}
-  </div>
-  <div class="col-lg-7">
-    {% for note in result.notes %}{{ alert(note, "warning") }}{% endfor %}
-    {% if not result.notes %}{{ alert("All tests in this run form one correction family; significance is decided on the adjusted p-value.", "info") }}{% endif %}
-  </div>
-</div>
-
-{% if saved.analysis_type == "question" %}{% include "hr/analysis/_question.html" %}{% endif %}
-
-{% if result.charts %}
-<div class="row g-4 mb-4">
-  {% for chart in result.charts %}
-    <div class="{{ 'col-12' if result.charts|length == 1 or chart.chart_type == 'heatmap' else 'col-xl-6' }}">
-      {{ chart_container("chart-" ~ chart.id, chart.title, chart.figure, result.data_source_label, result.n) }}
     </div>
-  {% endfor %}
-</div>
-{% endif %}
-
-{% if saved.analysis_type != "question" %}
-<div class="mb-4">{{ insights_panel(insights) }}</div>
-
-{% if result.n %}{% include "hr/analysis/_" ~ result.analysis_type ~ ".html" %}{% endif %}
-{% endif %}
-
-{% if result.tests and saved.analysis_type != "question" %}<div class="mb-4">{{ tests_table(result.tests) }}</div>{% endif %}
+    <div class="col-lg-5">
+      <p class="mb-2 fw-semibold">Fingerprint {{ help_link("fingerprint") }}</p>
+      <p class="small-text text-muted">A checksum of the data and settings. Re-running with the same inputs must give the same fingerprint and numbers.</p>
+      <p><code class="fingerprint" title="{{ saved.fingerprint or 'not recorded (result saved before Phase 11)' }}">{{ saved.fingerprint_short or "not recorded" }}</code></p>
+      {{ post_button(url_for('hr.analysis_reproduce', result_id=saved.id), "Reproduce", confirm_form, "outline-secondary", icon_name="bi-arrow-repeat") }}
+    </div>
+  </div>
+  <details class="data-details mt-3">
+    <summary>Raw parameters (JSON)</summary>
+    <pre class="raw-json">{{ saved.parameters|tojson(indent=2) }}</pre>
+  </details>
+{% endcall %}
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>

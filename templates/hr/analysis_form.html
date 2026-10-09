@@ -1,31 +1,35 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, form_field, alert %}
+{% from "partials/components.html" import page_header, card, form_field, segmented_field, filter_chip, alert, icon %}
 {% block title %}{{ analysis.title }}{% endblock %}
 {% block content %}
 {% call page_header(analysis.title, analysis.description) %}
-  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_index') }}">Back to analysis</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_index') }}">{{ icon("bi-arrow-left") }} Back to analysis</a>
 {% endcall %}
 <div class="row g-4">
   <div class="col-lg-7">
-    {% call card("Data source and filters") %}
-      <form method="post" novalidate>
+    {% call card("Data source and filters", icon_name="bi-funnel") %}
+      <form method="post" novalidate data-loading="Running analysis…">
         {{ form.hidden_tag() }}
-        {{ form_field(form.source) }}
-        {{ form_field(form.survey_period) }}
-        <div class="row">
-          <div class="col-md-6">{{ form_field(form.department) }}</div>
-          <div class="col-md-6">{{ form_field(form.job_level) }}</div>
-          <div class="col-md-4">{{ form_field(form.gender) }}</div>
-          <div class="col-md-4">{{ form_field(form.age_band) }}</div>
-          <div class="col-md-4">{{ form_field(form.overtime) }}</div>
-        </div>
+        {{ segmented_field(form.source) }}
+        <div data-show-if="source=survey">{{ form_field(form.survey_period) }}</div>
+        <fieldset class="mb-3">
+          <legend class="form-label">Filters <span class="small-text text-muted fw-normal">(optional — leave as “Any” to include everyone)</span></legend>
+          <div class="filter-chips">
+            {{ filter_chip(form.department) }}
+            {{ filter_chip(form.job_level) }}
+            {{ filter_chip(form.overtime) }}
+            {{ filter_chip(form.gender) }}
+            {{ filter_chip(form.age_band) }}
+          </div>
+          {% for field in [form.department, form.job_level, form.overtime, form.gender, form.age_band] %}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}{% endfor %}
+        </fieldset>
         {% if analysis.type == "attrition" %}{{ form_field(form.stratify_factor) }}{% endif %}
         {{ form.submit(class="btn btn-primary") }}
       </form>
     {% endcall %}
   </div>
   <div class="col-lg-5">
-    {% call card("About the data sources", "h-100") %}
+    {% call card("About the data sources", "h-100", icon_name="bi-info-circle") %}
       <p class="small-text"><strong>Historical dataset</strong>:
         {% if options.active_dataset %}{{ options.active_dataset.name }} ({{ options.active_dataset.clean_row_count }} records){% else %}no active dataset{% endif %}.
         IBM HR Analytics is synthetic benchmark data.</p>

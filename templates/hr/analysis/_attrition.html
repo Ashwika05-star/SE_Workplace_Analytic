@@ -1,16 +1,37 @@
-{% from "partials/components.html" import kpi_card, data_table, stat_badge %}
+{# Attrition analysis sections; `section` is summary | tests | tables. #}
+{% from "partials/components.html" import kpi_card, data_table, stat_badge, p_badge, effect_badge, sig_badge %}
 {% from "hr/analysis/_macros.html" import rankings_tables %}
 {% set a = result.metrics.attrition %}
+{% if section == "summary" %}
 <div class="row g-3 mb-4">
-  <div class="col-sm-4">{{ kpi_card("Employees", a.n) }}</div>
-  <div class="col-sm-4">{{ kpi_card("Left", a.left) }}</div>
-  <div class="col-sm-4">{{ kpi_card("Attrition rate", (a.rate|num(1) ~ "%") if a.rate is not none else "—") }}</div>
+  <div class="col-sm-4">{{ kpi_card("Employees", a.n, "Records in this run.", icon_name="bi-people") }}</div>
+  <div class="col-sm-4">{{ kpi_card("Left", a.left, "Employees recorded as having left.", icon_name="bi-box-arrow-right", tone="danger") }}</div>
+  <div class="col-sm-4">{{ kpi_card("Attrition rate", (a.rate|num(1) ~ "%") if a.rate is not none else "—", "Share of employees who left.", icon_name="bi-percent", tone="danger") }}</div>
 </div>
+{% elif section == "tests" %}
+{% if result.rankings %}{{ rankings_tables(result.rankings, "Attrition", result.settings.alpha) }}{% endif %}
+{% if result.stratified and result.stratified.tests %}
+<div class="mb-4">
+{% call data_table(["Job level", "Test", "Statistic", ("Raw p", "numeric"), ("Adjusted p", "numeric"), "Effect size", "Significant", ("n", "numeric")],
+                   title="Stratified: " ~ result.stratified.label ~ " × Attrition within each Job Level (separate correction family)", compact=True) %}
+  {% for t in result.stratified.tests %}
+    <tr><td>{{ t.level }}</td><td>{{ t.test_label }}</td>
+      {% if t.status == "ok" %}
+        <td>{{ t.statistic_name }} = {{ t.statistic|num }}</td><td class="table-numeric">{{ t.p_value|pval }}</td>
+        <td class="table-numeric">{{ p_badge(t.adjusted_p, result.settings.alpha) }}</td><td class="text-nowrap"><span class="small-text text-muted">{{ t.effect_size_name }}</span> {{ effect_badge(t.effect_size, t.effect_label) }}</td>
+        <td>{{ sig_badge(t.significant) }}</td>
+      {% else %}<td colspan="5" class="small-text">{{ stat_badge("not tested", "warning") }} {{ t.message }}</td>{% endif %}
+      <td class="table-numeric">{{ t.n }}</td></tr>
+  {% endfor %}
+{% endcall %}
+</div>
+{% endif %}
+{% elif section == "tables" %}
 <div class="row g-4 mb-4">
   <div class="col-xl-6">
     {% call data_table(["Factor", "Level", ("n", "numeric"), ("Left", "numeric"), ("Attrition rate", "numeric")], title="Attrition rate by level", compact=True) %}
       {% for row in result.metrics.rates_by_level %}{% for lv in row.levels %}
-        <tr{% if loop.first %} id="factor-{{ row.variable }}"{% endif %}><td>{{ row.label if loop.first else "" }}</td><td>{{ lv.label }}</td><td class="table-numeric">{{ lv.n }}</td>
+        <tr{% if loop.first %} id="factor-{{ row.variable }}"{% endif %}><td>{{ row.label }}</td><td>{{ lv.label }}</td><td class="table-numeric">{{ lv.n }}</td>
           <td class="table-numeric">{{ lv.left if not lv.hidden else "—" }}</td>
           <td class="table-numeric">{{ (lv.rate|num(1) ~ "%") if not lv.hidden else stat_badge("insufficient responses", "neutral") }}</td></tr>
       {% endfor %}{% endfor %}
@@ -25,21 +46,5 @@
       {% endfor %}
     {% endcall %}
   </div>
-</div>
-{% if result.rankings %}{{ rankings_tables(result.rankings, "Attrition") }}{% endif %}
-{% if result.stratified and result.stratified.tests %}
-<div class="mb-4">
-{% call data_table(["Job level", "Test", "Statistic", ("Raw p", "numeric"), ("Adjusted p", "numeric"), "Effect size", "Significant", ("n", "numeric")],
-                   title="Stratified: " ~ result.stratified.label ~ " × Attrition within each Job Level (separate correction family)", compact=True) %}
-  {% for t in result.stratified.tests %}
-    <tr><td>{{ t.level }}</td><td>{{ t.test_label }}</td>
-      {% if t.status == "ok" %}
-        <td>{{ t.statistic_name }} = {{ t.statistic|num }}</td><td class="table-numeric">{{ t.p_value|pval }}</td>
-        <td class="table-numeric">{{ t.adjusted_p|pval }}</td><td>{{ t.effect_size_name }} = {{ t.effect_size|num }} ({{ t.effect_label }})</td>
-        <td>{{ stat_badge("Yes", "success") if t.significant else stat_badge("No", "neutral") }}</td>
-      {% else %}<td colspan="5" class="small-text">{{ stat_badge("not tested", "warning") }} {{ t.message }}</td>{% endif %}
-      <td class="table-numeric">{{ t.n }}</td></tr>
-  {% endfor %}
-{% endcall %}
 </div>
 {% endif %}

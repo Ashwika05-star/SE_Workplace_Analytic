@@ -24,7 +24,7 @@
           <li class="breadcrumb-item"><a href="{{ url_for(nav.home) if nav.home else url_for('auth.index') }}">{{ role_labels[current_user.role] }}</a></li>
           {% if nav.active and nav.active.group not in ("Overview",) %}<li class="breadcrumb-item">{{ nav.active.group }}</li>{% endif %}
           {% set page_title = self.title() %}
-          {% if nav.active and nav.active.label != page_title %}<li class="breadcrumb-item"><a href="{{ url_for(nav.active.endpoint) }}">{{ nav.active.label }}</a></li>{% endif %}
+          {% if nav.active and nav.active.label != page_title and request.endpoint != nav.active.endpoint %}<li class="breadcrumb-item"><a href="{{ url_for(nav.active.endpoint) }}">{{ nav.active.label }}</a></li>{% endif %}
           <li class="breadcrumb-item active" aria-current="page">{{ page_title }}</li>
         </ol>
       </nav>

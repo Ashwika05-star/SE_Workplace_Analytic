@@ -1,6 +1,35 @@
-{% from "partials/components.html" import card, data_table, definition_list, stat_badge %}
+{# Performance analysis sections; `section` is summary | tests | tables. #}
+{% from "partials/components.html" import card, data_table, definition_list, stat_badge, effect_badge, p_badge %}
 {% from "hr/analysis/_macros.html" import rankings_tables %}
 {% set m = result.metrics %}
+{% if section == "tests" %}
+{% if result.rankings %}{{ rankings_tables(result.rankings, result.tests[0].y_label if result.tests else "Performance Rating", result.settings.alpha) }}{% endif %}
+{% if m.validation_check and m.validation_check.status == "ok" %}
+<div class="mb-4">
+  {% call card("Validation check (not a predictor): Percent Salary Hike × Performance Rating", icon_name="bi-patch-check") %}
+    {{ definition_list([
+      ("Test", m.validation_check.test_label),
+      ("Spearman ρ", m.validation_check.effect_size|num ~ " (" ~ m.validation_check.effect_label ~ ")"),
+      ("p", m.validation_check.p_value|pval),
+      ("n", m.validation_check.n),
+    ]) }}
+  {% endcall %}
+</div>
+{% endif %}
+{% if result.supplementary %}
+<div class="mb-4">
+{% call data_table(["Factor", "Spearman ρ", ("Raw p", "numeric"), ("n", "numeric")],
+                   title="Supplementary statistic — not part of the correction family (with a two-value rating, Spearman ρ carries the same information as Mann-Whitney)", compact=True) %}
+  {% for t in result.supplementary %}
+    <tr><td>{{ t.x_label }}</td>
+      {% if t.status == "ok" %}<td>{{ effect_badge(t.effect_size, t.effect_label) }}</td><td class="table-numeric">{{ t.p_value|pval }}</td>
+      {% else %}<td colspan="2" class="small-text">{{ t.message }}</td>{% endif %}
+      <td class="table-numeric">{{ t.n }}</td></tr>
+  {% endfor %}
+{% endcall %}
+</div>
+{% endif %}
+{% elif section == "tables" %}
 <div class="row g-4 mb-4">
   <div class="col-lg-5">
     {% call data_table(["Rating", ("Employees", "numeric"), ("%", "numeric")], title="Performance rating distribution", compact=True) %}
@@ -16,30 +45,5 @@
     {% endcall %}
   </div>
   {% endif %}
-</div>
-{% if m.validation_check and m.validation_check.status == "ok" %}
-<div class="mb-4">
-  {% call card("Validation check (not a predictor): Percent Salary Hike × Performance Rating") %}
-    {{ definition_list([
-      ("Test", m.validation_check.test_label),
-      ("Spearman ρ", m.validation_check.effect_size|num ~ " (" ~ m.validation_check.effect_label ~ ")"),
-      ("p", m.validation_check.p_value|pval),
-      ("n", m.validation_check.n),
-    ]) }}
-  {% endcall %}
-</div>
-{% endif %}
-{% if result.rankings %}{{ rankings_tables(result.rankings, result.tests[0].y_label if result.tests else "Performance Rating") }}{% endif %}
-{% if result.supplementary %}
-<div class="mb-4">
-{% call data_table(["Factor", "Spearman ρ", ("Raw p", "numeric"), "Label", ("n", "numeric")],
-                   title="Supplementary statistic — not part of the correction family (with a two-value rating, Spearman ρ carries the same information as Mann-Whitney)", compact=True) %}
-  {% for t in result.supplementary %}
-    <tr><td>{{ t.x_label }}</td>
-      {% if t.status == "ok" %}<td>{{ t.effect_size|num }}</td><td class="table-numeric">{{ t.p_value|pval }}</td><td>{{ t.effect_label }}</td>
-      {% else %}<td colspan="3" class="small-text">{{ t.message }}</td>{% endif %}
-      <td class="table-numeric">{{ t.n }}</td></tr>
-  {% endfor %}
-{% endcall %}
 </div>
 {% endif %}

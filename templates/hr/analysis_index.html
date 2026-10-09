@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card, alert, data_table, stat_badge %}
+{% from "partials/components.html" import page_header, card, alert, icon, stat_badge %}
+{% set analysis_icons = {"wellbeing": "bi-heart-pulse", "performance": "bi-graph-up-arrow", "attrition": "bi-box-arrow-right", "correlation": "bi-grid-3x3", "department": "bi-building"} %}
 {% block title %}Analysis{% endblock %}
 {% block content %}
 {{ page_header("Analysis", "Choose an analysis, then the data source and optional filters.") }}
@@ -19,16 +20,23 @@
     {% endif %}
   </div>
 </div>
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-5">
   {% for a in analyses %}
   <div class="col-md-6 col-xl-4">
-    {% call card(a.title, "h-100") %}
-      <p class="small-text text-muted">{{ a.description }}</p>
-      <a class="btn btn-primary btn-sm" href="{{ url_for('hr.analysis_run', analysis_type=a.type) }}">Set up and run</a>
-    {% endcall %}
+    <a class="card choice-card h-100" href="{{ url_for('hr.analysis_run', analysis_type=a.type) }}">
+      <div class="card-body">
+        <span class="kpi-icon mb-3">{{ icon(analysis_icons.get(a.type, "bi-bar-chart")) }}</span>
+        <h2 class="section-title mb-1">{{ a.title }}</h2>
+        <p class="small-text text-muted mb-3">{{ a.description }}</p>
+        <span class="choice-card-action">Set up and run {{ icon("bi-arrow-right") }}</span>
+      </div>
+    </a>
   </div>
   {% endfor %}
 </div>
-{% call page_header("Recent results") %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_results') }}">All saved results</a>{% endcall %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h2 class="section-title mb-0">Recent results</h2>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_results') }}">All saved results</a>
+</div>
 {% include "hr/analysis/_results_table.html" %}
 {% endblock %}

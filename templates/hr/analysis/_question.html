@@ -1,34 +1,48 @@
-{% from "partials/components.html" import card, data_table, alert, stat_badge, help_link %}
-{% from "hr/analysis/_macros.html" import tests_table %}
+{# Research-question sections; `section` is summary | tests | tables. #}
+{% from "partials/components.html" import card, data_table, alert, stat_badge, p_badge, effect_badge, sig_badge, icon %}
 {% set m = result.metrics %}
+{% if section == "summary" %}
+<div class="question-answer mb-4">
+  <div class="question-text">{{ icon("bi-lightbulb") }} {{ result.question.text }}</div>
+  {{ alert(result.answer, "success" if result.tests and result.tests[0].significant else "info") }}
+</div>
 <div class="mb-4">
-{% call card("Step by step") %}
-  <h2 class="h6"><span class="step-number">1</span>The question</h2>
+{% call card("Step by step", icon_name="bi-signpost-2") %}
+  <h3 class="step-title"><span class="step-number">1</span>The question</h3>
   <p>{{ result.question.text }}</p>
 
-  <h2 class="h6 mt-4"><span class="step-number">2</span>Variables involved</h2>
-  {% call data_table(["Variable", "Measurement level", "Role"], compact=True) %}
-    {% for v in m.variables %}<tr><td class="fw-semibold">{{ v.label }}</td><td>{{ v.level_text }}</td><td>{{ v.role_text }}</td></tr>{% endfor %}
-  {% endcall %}
+  <h3 class="step-title"><span class="step-number">2</span>Variables involved</h3>
+  <table class="table table-sm mb-3">
+    <thead><tr><th scope="col">Variable</th><th scope="col">Measurement level</th><th scope="col">Role</th></tr></thead>
+    <tbody>{% for v in m.variables %}<tr><td class="fw-semibold">{{ v.label }}</td><td>{{ v.level_text }}</td><td>{{ v.role_text }}</td></tr>{% endfor %}</tbody>
+  </table>
 
-  <h2 class="h6 mt-4"><span class="step-number">3</span>Test chosen and why</h2>
+  <h3 class="step-title"><span class="step-number">3</span>Test chosen and why</h3>
   {% if result.tests %}
-    <ul class="mb-0">{% for t in result.tests %}<li><strong>{{ t.test_label }}</strong> — {{ t.reason }}</li>{% endfor %}</ul>
-  {% else %}<p class="text-muted mb-0">No test was run (see the notes above).</p>{% endif %}
+    <ul>{% for t in result.tests %}<li><strong>{{ t.test_label }}</strong> — {{ t.reason }}</li>{% endfor %}</ul>
+  {% else %}<p class="text-muted">No test was run (see the notes above).</p>{% endif %}
 
-  <h2 class="h6 mt-4"><span class="step-number">4</span>Result</h2>
-  {% if result.tests %}{{ tests_table(result.tests, "Test results (this question is its own correction family)") }}
-  {% else %}<p class="text-muted mb-0">No test result.</p>{% endif %}
+  <h3 class="step-title"><span class="step-number">4</span>Result</h3>
+  {% if result.tests %}
+    <ul class="list-unstyled">
+    {% for t in result.tests %}
+      <li class="mb-2"><span class="fw-semibold">{{ t.test_label }}:</span>
+        {% if t.status == "ok" %}{{ sig_badge(t.significant) }} adjusted p {{ p_badge(t.adjusted_p, result.settings.alpha) }} {{ t.effect_size_name }} {{ effect_badge(t.effect_size, t.effect_label) }}
+        {% else %}{{ stat_badge("not tested", "warning") }} {{ t.message }}{% endif %}</li>
+    {% endfor %}
+    </ul>
+    <p class="small-text text-muted">The full numbers are in the <em>Statistical tests</em> tab.</p>
+  {% else %}<p class="text-muted">No test result.</p>{% endif %}
 
-  <h2 class="h6 mt-4"><span class="step-number">5</span>Plain-language answer</h2>
+  <h3 class="step-title"><span class="step-number">5</span>Plain-language answer</h3>
   {{ alert(result.answer, "info") }}
 
-  <h2 class="h6 mt-4"><span class="step-number">6</span>What this does not mean</h2>
+  <h3 class="step-title"><span class="step-number">6</span>What this does not mean</h3>
   {{ alert(result.what_this_does_not_mean, "warning") }}
-  <p class="insight-note mb-0">{{ insights[-1] }}</p>
+  <p class="insight-note mb-0">{{ icon("bi-info-circle") }} {{ insights[-1] }}</p>
 {% endcall %}
 </div>
-{% if m.groups %}
+{% elif section == "tables" and m.groups %}
 <div class="mb-4">
 {% call data_table([result.question.x_label, ("n", "numeric"), (m.outcome_measure, "numeric")], title="Outcome by group", compact=True) %}
   {% for g in m.groups %}<tr><td>{{ g.label }}</td><td class="table-numeric">{{ g.n }}</td>

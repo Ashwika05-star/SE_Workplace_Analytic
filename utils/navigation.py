@@ -21,7 +21,7 @@ NAVIGATION = {
     ],
     "hr": [
         ("Overview", [("hr.dashboard", "Dashboard", "bi-speedometer2", None)]),
-        ("Analysis", [
+        ("Research", [
             ("hr.analysis_index", "Analyses", "bi-bar-chart-line", "hr.analysis"),
             ("hr.questions", "Research questions", "bi-lightbulb", "hr.question"),
             ("hr.benchmark", "Benchmark comparison", "bi-arrow-left-right", None),
