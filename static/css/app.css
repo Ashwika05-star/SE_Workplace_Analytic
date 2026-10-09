@@ -507,6 +507,17 @@ th.sortable:focus-visible { outline-offset: -3px; }
 .choice-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); border-color: var(--color-primary); color: inherit; }
 .choice-card .kpi-icon { display: inline-flex; }
 .choice-card-action { color: var(--color-primary); font-weight: var(--font-weight-strong); font-size: var(--font-size-small); }
+.segmented a.btn.active { background: var(--color-surface); color: var(--color-primary); box-shadow: var(--shadow-card); }
+.question-list .list-group-item { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); background: transparent; color: var(--color-text); border-color: var(--color-border); padding: var(--space-3) var(--space-4); }
+.question-list .list-group-item:hover { background: var(--color-surface-hover); color: var(--color-primary); }
+.question-list .list-group-item > .bi { color: var(--color-text-muted); flex: none; }
+.factor-links li { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
+.factor-links li:last-child { border-bottom: 0; }
+.reproduce-verdict { display: flex; align-items: center; gap: var(--space-4); }
+.reproduce-verdict .success-mark { margin-bottom: 0; flex: none; }
+.reproduce-verdict--warn .success-mark { background: var(--color-warning-soft); color: var(--color-warning); }
+.reproduce-verdict > div { flex: 1; }
+.reproduce-verdict .alert { margin-bottom: 0; }
 .cell-wide { min-width: 16rem; }
 .fingerprint { font-size: var(--font-size-small); word-break: break-all; }
 .step-number {

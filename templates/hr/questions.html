@@ -1,23 +1,26 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, card %}
+{% from "partials/components.html" import page_header, card, icon %}
+{% set theme_icons = {"Well-being and attrition": "bi-box-arrow-right", "Well-being and performance": "bi-graph-up-arrow", "Department differences": "bi-building", "Overtime": "bi-clock-history"} %}
 {% block title %}Research questions{% endblock %}
 {% block content %}
 {{ page_header("Research question wizard", "Pick a plain-English question. The app chooses the right test, runs it and explains the answer step by step.") }}
 {% set themes = questions|map(attribute="theme")|unique|list %}
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-5">
   {% for theme in themes %}
   <div class="col-lg-6">
-    {% call card(theme, "h-100") %}
-      <ul class="list-unstyled mb-0">
+    {% call card(theme, "h-100", body=False, icon_name=theme_icons.get(theme, "bi-lightbulb")) %}
+      <div class="list-group list-group-flush question-list">
         {% for q in questions if q.theme == theme %}
-          <li class="mb-2"><a href="{{ url_for('hr.question_ask', question_id=q.id) }}">{{ q.text }}</a>
-            <span class="small-text text-muted">({{ q.x_label }} → {{ q.y_label }})</span></li>
+          <a class="list-group-item list-group-item-action" href="{{ url_for('hr.question_ask', question_id=q.id) }}">
+            <span>{{ q.text }}<span class="d-block small-text text-muted">{{ q.x_label }} → {{ q.y_label }}</span></span>
+            {{ icon("bi-chevron-right") }}
+          </a>
         {% endfor %}
-      </ul>
+      </div>
     {% endcall %}
   </div>
   {% endfor %}
 </div>
-{{ page_header("Recently answered questions") }}
+<h2 class="section-title">Recently answered questions</h2>
 {% include "hr/analysis/_results_table.html" %}
 {% endblock %}

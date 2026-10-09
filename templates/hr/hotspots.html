@@ -1,40 +1,45 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, alert, data_table, stat_badge, chart_container, empty_state, card %}
+{% from "partials/components.html" import page_header, alert, data_table, stat_badge, chart_container, empty_state, card, source_badge, icon %}
 {% block title %}Well-being hotspots{% endblock %}
+{% block source_badge %}{{ source_badge(h.source) }}{% endblock %}
 {% block content %}
 {% call page_header("Well-being hotspot map", h.source_label ~ ((" · period " ~ h.survey_period) if h.source == "survey" else "") ~ " · n = " ~ h.n) %}
-  <div class="btn-group" role="group" aria-label="Data source">
-    <a class="btn btn-sm {{ 'btn-primary' if h.source == 'historical' else 'btn-outline-primary' }}" href="{{ url_for('hr.hotspots', source='historical') }}">Historical dataset</a>
-    <a class="btn btn-sm {{ 'btn-primary' if h.source == 'survey' else 'btn-outline-primary' }}" href="{{ url_for('hr.hotspots', source='survey') }}">Live survey</a>
-  </div>
+  <nav class="segmented" aria-label="Data source">
+    <a class="btn btn-sm{{ ' active' if h.source == 'historical' }}" {% if h.source == 'historical' %}aria-current="page"{% endif %} href="{{ url_for('hr.hotspots', source='historical') }}">Historical dataset</a>
+    <a class="btn btn-sm{{ ' active' if h.source == 'survey' }}" {% if h.source == 'survey' %}aria-current="page"{% endif %} href="{{ url_for('hr.hotspots', source='survey') }}">Live survey</a>
+  </nav>
 {% endcall %}
 {{ alert(h.label ~ " Each cell shows the share of employees in a department giving a low rating (1–2) — or answering Yes for OverTime. Cells with fewer than " ~ h.min_group_size ~ " answers are hidden.", "warning") }}
 {% if h.empty %}
-  <div class="card">{{ empty_state("Import a dataset to begin.", url_for('hr.dataset_upload'), "Import a dataset") }}</div>
+  <div class="card">{{ empty_state("Import a dataset to begin.", url_for('hr.dataset_upload'), "Import a dataset", icon_name="bi-database-add") }}</div>
 {% elif not h.rows %}
-  <div class="card">{{ empty_state("No responses for this source and period yet.") }}</div>
+  <div class="card">{{ empty_state("No responses for this source and period yet.", icon_name="bi-clipboard") }}</div>
 {% else %}
   <div class="mb-4">{{ chart_container("hotspot-map", "Share of low ratings by department (%)", h.figure, h.source_label, h.n) }}</div>
-  <div class="mb-4">
-  {% set ns = namespace(headers=["Department", ("n", "numeric")]) %}
-  {% for f in h.factors %}{% set ns.headers = ns.headers + [(f.label ~ " (" ~ f.measure ~ ")", "numeric")] %}{% endfor %}
-  {% call data_table(ns.headers, title="Hotspot table", compact=True) %}
-    {% for r in h.rows %}
-      <tr><td class="fw-semibold">{{ r.department }}</td><td class="table-numeric">{{ r.n }}</td>
-        {% for c in r.cells %}<td class="table-numeric">{{ stat_badge("hidden", "neutral") if c.hidden else (c.percent|num(1) ~ "%") }}</td>{% endfor %}</tr>
-    {% endfor %}
-  {% endcall %}
-  </div>
-  {% call card("Each factor: attrition result and IBM benchmark contrast (descriptive)") %}
-    <ul class="mb-0">
-      {% for f in h.factors %}
-        <li class="mb-2"><strong>{{ f.label }}</strong> —
-          {% if h.attrition_result_id %}<a href="{{ url_for('hr.analysis_result', result_id=h.attrition_result_id) }}#factor-{{ f.name }}">attrition result for this factor</a>
-          {% else %}<a href="{{ url_for('hr.analysis_run', analysis_type='attrition') }}">run the attrition analysis</a>{% endif %}.
-          <span class="small-text">{{ h.contrast[f.name].text if f.name in h.contrast else "No IBM benchmark dataset is active." }}</span></li>
+  <div class="row g-4">
+    <div class="col-xl-7">
+    {% set ns = namespace(headers=["Department", ("n", "numeric")]) %}
+    {% for f in h.factors %}{% set ns.headers = ns.headers + [(f.label ~ " (" ~ f.measure ~ ")", "numeric")] %}{% endfor %}
+    {% call data_table(ns.headers, title="Hotspot table", compact=True) %}
+      {% for r in h.rows %}
+        <tr><td class="fw-semibold">{{ r.department }}</td><td class="table-numeric">{{ r.n }}</td>
+          {% for c in r.cells %}<td class="table-numeric">{{ stat_badge("hidden", "neutral") if c.hidden else (c.percent|num(1) ~ "%") }}</td>{% endfor %}</tr>
       {% endfor %}
-    </ul>
-  {% endcall %}
+    {% endcall %}
+    </div>
+    <div class="col-xl-5">
+    {% call card("Each factor: attrition result and IBM benchmark contrast (descriptive)", "h-100", icon_name="bi-link-45deg") %}
+      <ul class="list-unstyled mb-0 factor-links">
+        {% for f in h.factors %}
+          <li><div class="fw-semibold">{{ f.label }}</div>
+            {% if h.attrition_result_id %}<a href="{{ url_for('hr.analysis_result', result_id=h.attrition_result_id) }}#factor-{{ f.name }}">Attrition result for this factor {{ icon("bi-arrow-right-short") }}</a>
+            {% else %}<a href="{{ url_for('hr.analysis_run', analysis_type='attrition') }}">Run the attrition analysis {{ icon("bi-arrow-right-short") }}</a>{% endif %}
+            <div class="small-text text-muted">{{ h.contrast[f.name].text if f.name in h.contrast else "No IBM benchmark dataset is active." }}</div></li>
+        {% endfor %}
+      </ul>
+    {% endcall %}
+    </div>
+  </div>
 {% endif %}
 {% endblock %}
 {% block scripts %}
