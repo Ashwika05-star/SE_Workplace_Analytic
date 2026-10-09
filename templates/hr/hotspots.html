@@ -1,13 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, alert, data_table, stat_badge, chart_container, empty_state, card, source_badge, icon %}
+{% from "partials/components.html" import page_header, alert, data_table, stat_badge, chart_container, empty_state, card, source_badge, segmented_links, icon %}
 {% block title %}Well-being hotspots{% endblock %}
 {% block source_badge %}{{ source_badge(h.source) }}{% endblock %}
 {% block content %}
 {% call page_header("Well-being hotspot map", h.source_label ~ ((" · period " ~ h.survey_period) if h.source == "survey" else "") ~ " · n = " ~ h.n) %}
-  <nav class="segmented" aria-label="Data source">
-    <a class="btn btn-sm{{ ' active' if h.source == 'historical' }}" {% if h.source == 'historical' %}aria-current="page"{% endif %} href="{{ url_for('hr.hotspots', source='historical') }}">Historical dataset</a>
-    <a class="btn btn-sm{{ ' active' if h.source == 'survey' }}" {% if h.source == 'survey' %}aria-current="page"{% endif %} href="{{ url_for('hr.hotspots', source='survey') }}">Live survey</a>
-  </nav>
+  {{ segmented_links([(url_for('hr.hotspots', source='historical'), "Historical dataset", h.source == 'historical'),
+                      (url_for('hr.hotspots', source='survey'), "Live survey", h.source == 'survey')], "Data source") }}
 {% endcall %}
 {{ alert(h.label ~ " Each cell shows the share of employees in a department giving a low rating (1–2) — or answering Yes for OverTime. Cells with fewer than " ~ h.min_group_size ~ " answers are hidden.", "warning") }}
 {% if h.empty %}

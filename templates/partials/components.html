@@ -244,6 +244,13 @@
 </fieldset>
 {% endmacro %}
 
+{# Link-based segmented toggle (e.g. data-source or status switch). items: list of (url, text, active). #}
+{% macro segmented_links(items, label) %}
+<nav class="segmented" aria-label="{{ label }}">
+  {% for url, text, active in items %}<a class="btn btn-sm{{ ' active' if active }}"{% if active %} aria-current="page"{% endif %} href="{{ url }}">{{ text }}</a>{% endfor %}
+</nav>
+{% endmacro %}
+
 {# A select shown as a compact filter "chip" (highlighted when a value is chosen). #}
 {% macro filter_chip(field) %}
 <div class="filter-chip{{ ' is-active' if field.data }}">

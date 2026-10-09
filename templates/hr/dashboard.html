@@ -1,41 +1,41 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, kpi_card, chart_container, empty_state, data_table, stat_badge %}
+{% from "partials/components.html" import page_header, kpi_card, chart_container, empty_state, data_table, stat_badge, source_badge, segmented_links, icon %}
 {% block title %}HR dashboard{% endblock %}
+{% block source_badge %}{{ source_badge(dash.source) }}{% endblock %}
 {% block content %}
 {% call page_header("HR dashboard", dash.source_label ~ (" · " ~ dash.dataset_name if dash.dataset_name else "") ~ (" · period " ~ dash.survey_period if dash.survey_period else "") ~ " · n = " ~ dash.n) %}
-  <div class="btn-group" role="group" aria-label="Data source">
-    <a class="btn btn-sm {{ 'btn-primary' if dash.source == 'historical' else 'btn-outline-primary' }}" href="{{ url_for('hr.dashboard', source='historical') }}">Historical dataset</a>
-    <a class="btn btn-sm {{ 'btn-primary' if dash.source == 'survey' else 'btn-outline-primary' }}" href="{{ url_for('hr.dashboard', source='survey') }}">Live survey</a>
-  </div>
+  {{ segmented_links([(url_for('hr.dashboard', source='historical'), "Historical dataset", dash.source == 'historical'),
+                      (url_for('hr.dashboard', source='survey'), "Live survey", dash.source == 'survey')], "Data source") }}
 {% endcall %}
 
 {% if dash.departments %}
-<form method="get" class="row g-2 align-items-end mb-4">
+<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-4">
   <input type="hidden" name="source" value="{{ dash.source }}">
-  <div class="col-auto">
-    <label class="form-label small-text" for="department">Department</label>
+  <div class="filter-chip{{ ' is-active' if dash.filters.department }}">
+    <label class="filter-chip-label" for="department">Department</label>
     <select class="form-select form-select-sm" id="department" name="department">
       <option value="">All departments</option>
       {% for d in dash.departments %}<option value="{{ d }}" {{ 'selected' if dash.filters.department == d }}>{{ d }}</option>{% endfor %}
     </select>
   </div>
-  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary" type="submit">Apply filter</button></div>
+  <button class="btn btn-sm btn-outline-primary" type="submit">{{ icon("bi-funnel") }} Apply filter</button>
+  {% if dash.filters.department %}<a class="btn btn-sm btn-link" href="{{ url_for('hr.dashboard', source=dash.source) }}">Clear</a>{% endif %}
 </form>
 {% endif %}
 
 {% if dash.empty %}
-  <div class="card">{{ empty_state(dash.empty_message, url_for('hr.dataset_upload') if dash.source == 'historical' and not dash.dataset_name else None, "Import a dataset") }}</div>
+  <div class="card">{{ empty_state(dash.empty_message, url_for('hr.dataset_upload') if dash.source == 'historical' and not dash.dataset_name else None, "Import a dataset", icon_name="bi-database-add" if dash.source == 'historical' else "bi-clipboard") }}</div>
 {% else %}
   {% set k = dash.kpis %}
   <div class="row g-3 mb-4">
-    <div class="col-6 col-xl-3">{{ kpi_card("Total employees", k.total_employees) }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Attrition count", k.attrition_count, "employees who left") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Attrition rate", (k.attrition_rate|num(1) ~ "%") if k.attrition_rate is not none else "—") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean performance rating", k.mean_performance_rating|num, "scale 1–4") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean job satisfaction", k.mean_job_satisfaction|num, "scale 1–4") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean environment satisfaction", k.mean_environment_satisfaction|num, "scale 1–4") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean work-life balance", k.mean_work_life_balance|num, "scale 1–4") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean job involvement", k.mean_job_involvement|num, "scale 1–4") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Total employees", k.total_employees, "Records in the selected data.", icon_name="bi-people") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Attrition count", k.attrition_count, "employees who left", icon_name="bi-box-arrow-right", tone="danger") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Attrition rate", (k.attrition_rate|num(1) ~ "%") if k.attrition_rate is not none else "—", "Share of employees who left.", icon_name="bi-percent", tone="danger") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean performance rating", k.mean_performance_rating|num, "scale 1–4", icon_name="bi-graph-up-arrow", tone="success") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean job satisfaction", k.mean_job_satisfaction|num, "scale 1–4 (1 = Low, 4 = Very High)", icon_name="bi-emoji-smile") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean environment satisfaction", k.mean_environment_satisfaction|num, "scale 1–4 (1 = Low, 4 = Very High)", icon_name="bi-building") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean work-life balance", k.mean_work_life_balance|num, "scale 1–4 (1 = Bad, 4 = Best)", icon_name="bi-sunrise") }}</div>
+    <div class="col-6 col-xl-3">{{ kpi_card("Mean job involvement", k.mean_job_involvement|num, "scale 1–4 (1 = Low, 4 = Very High)", icon_name="bi-lightning-charge") }}</div>
   </div>
   <div class="row g-4 mb-4">
     {% for chart in dash.charts %}
