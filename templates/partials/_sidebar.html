@@ -15,6 +15,17 @@
     {% endfor %}
   </nav>
   <div class="sidebar-footer">
+    <div class="sidebar-user" title="{{ current_user.full_name }}">
+      <span class="user-avatar" aria-hidden="true">{{ current_user.full_name|initials }}</span>
+      <span class="sidebar-user-text">
+        <span class="sidebar-user-name">{{ current_user.full_name }}</span>
+        <span class="sidebar-user-role"><span class="status-dot" aria-hidden="true"></span>{{ role_labels[current_user.role] }}</span>
+      </span>
+    </div>
+    <div class="theme-switch" role="group" aria-label="Colour theme">
+      <button type="button" data-theme-set="light" aria-pressed="false"><i class="bi bi-sun" aria-hidden="true"></i>Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false"><i class="bi bi-moon-stars" aria-hidden="true"></i>Dark</button>
+    </div>
     <button type="button" class="sidebar-link sidebar-collapse-btn" data-sidebar-collapse aria-expanded="true" aria-controls="app-sidebar" title="Collapse or expand the menu">
       <i class="bi bi-chevron-double-left" aria-hidden="true"></i><span class="sidebar-label">Collapse menu</span>
     </button>

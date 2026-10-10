@@ -30,7 +30,7 @@
       </nav>
       <div class="topbar-actions">
         <span class="topbar-source">{% block source_badge %}{% endblock %}</span>
-        <button type="button" class="btn btn-light btn-icon" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-light btn-icon topbar-theme" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
         <div class="dropdown">
           <button class="btn btn-light user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <span class="user-avatar" aria-hidden="true">{{ current_user.full_name|initials }}</span>

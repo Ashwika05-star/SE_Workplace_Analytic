@@ -154,7 +154,7 @@
   </div>
   <div class="card-body">
     <div id="{{ chart_id }}" class="chart-body" data-chart-source="{{ chart_id }}-data" role="img" aria-label="{{ title }} (chart; the numbers are in the data table below)"></div>
-    <script type="application/json" id="{{ chart_id }}-data">{{ figure|tojson }}</script>
+    <script type="application/json" id="{{ chart_id }}-data">{{ figure|themed|tojson }}</script>
   </div>
   <details class="data-details">
     <summary>View data table</summary>
@@ -309,6 +309,96 @@
   {% endif %}
   {% if insights %}<p class="insight-note">{{ icon("bi-info-circle") }} {{ insights[-1] }}</p>{% endif %}
 </section>
+{% endmacro %}
+
+{#
+  Dashboard pieces (layout inspired by a "welcome banner + stat tiles + activity column" dashboard).
+  They only display data passed in from the routes — never sample content.
+#}
+
+{# Coloured welcome banner; action buttons via {% call welcome_banner(...) %}...{% endcall %}. #}
+{% macro welcome_banner(title, text=None, initials=None) %}
+<section class="welcome-banner" aria-label="Welcome">
+  <div>
+    <h1 class="welcome-banner-title">{{ title }}</h1>
+    {% if text %}<p class="welcome-banner-text">{{ text }}</p>{% endif %}
+    {% if caller is defined %}<div class="welcome-banner-actions">{{ caller() }}</div>{% endif %}
+  </div>
+  {% if initials %}<span class="welcome-banner-avatar" aria-hidden="true">{{ initials }}</span>{% endif %}
+</section>
+{% endmacro %}
+
+{# Compact number tile: icon square + value + label. tone: primary | success | danger | warning #}
+{% macro stat_tile(label, value, icon_name="bi-bar-chart", tone="primary", hint=None, countup=True) %}
+<div class="stat-tile"{% if hint %} title="{{ hint }}"{% endif %}>
+  <span class="stat-tile-icon{{ ' stat-tile-icon--' ~ tone if tone != 'primary' }}">{{ icon(icon_name) }}</span>
+  <div>
+    <div class="stat-tile-value"{% if countup %} data-countup{% endif %}>{{ value }}</div>
+    <div class="stat-tile-label">{{ label }}</div>
+  </div>
+</div>
+{% endmacro %}
+
+{# Right-hand activity column; sections come from {% call activity_panel(...) %}. #}
+{% macro activity_panel(title="Activity") %}
+<aside class="activity-panel" aria-label="{{ title }}">
+  <h2 class="activity-panel-title">{{ title }}</h2>
+  {{ caller() }}
+</aside>
+{% endmacro %}
+
+{% macro activity_section(title, link_url=None, link_text="View all") %}
+<section class="activity-section">
+  <div class="activity-section-header">
+    <h3 class="activity-section-title">{{ title }}</h3>
+    {% if link_url %}<a href="{{ link_url }}">{{ link_text }}</a>{% endif %}
+  </div>
+  <ul class="activity-list">{{ caller() }}</ul>
+</section>
+{% endmacro %}
+
+{# One activity entry with a date badge (when = a datetime or ISO string). #}
+{% macro activity_item(when, title, sub=None, url=None) %}
+<li>
+  <{{ 'a' if url else 'div' }} class="activity-item"{% if url %} href="{{ url }}"{% endif %}>
+    <span class="date-badge" aria-hidden="true"><span class="date-badge-day">{{ when|dt('%d') }}</span><span class="date-badge-month">{{ when|dt('%b') }}</span></span>
+    <span class="activity-text">
+      <span class="activity-title">{{ title }}</span>
+      <span class="activity-sub"><span class="visually-hidden">{{ when|dt('%d %b %Y') }} · </span>{{ sub or '' }}</span>
+    </span>
+  </{{ 'a' if url else 'div' }}>
+</li>
+{% endmacro %}
+
+{# One activity entry with a person avatar (initials). #}
+{% macro activity_person(name, title, sub=None, url=None) %}
+<li>
+  <{{ 'a' if url else 'div' }} class="activity-item"{% if url %} href="{{ url }}"{% endif %}>
+    <span class="user-avatar activity-avatar" aria-hidden="true">{{ name|initials }}</span>
+    <span class="activity-text">
+      <span class="activity-title">{{ title }}</span>
+      {% if sub %}<span class="activity-sub">{{ sub }}</span>{% endif %}
+    </span>
+  </{{ 'a' if url else 'div' }}>
+</li>
+{% endmacro %}
+
+{# Shown inside an activity section with nothing to list. #}
+{% macro activity_empty(message) %}<li class="activity-empty">{{ message }}</li>{% endmacro %}
+
+{#
+  Labelled progress bars (like a team breakdown). rows: list of dicts with label, value (number),
+  value_text (what to print), and optional hidden (privacy rule: show text only, no bar).
+#}
+{% macro bar_list(rows, max_value) %}
+<ul class="bar-list">
+  {% for r in rows %}
+    <li>
+      <div class="bar-list-row"><span class="bar-list-label">{{ r.label }}</span><span class="bar-list-value">{{ r.value_text }}</span></div>
+      {% if not r.hidden %}<progress class="bar bar--{{ (loop.index0 % 4) + 1 }}" max="{{ max_value or 1 }}" value="{{ r.value or 0 }}" aria-label="{{ r.label }}: {{ r.value_text }}">{{ r.value_text }}</progress>{% endif %}
+    </li>
+  {% endfor %}
+</ul>
 {% endmacro %}
 
 {# One-click POST button (CSRF-protected). `confirm` opens the confirmation dialog first. #}

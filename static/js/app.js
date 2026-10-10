@@ -20,12 +20,18 @@
       var icon = btn.querySelector(".bi");
       if (icon) { icon.className = "bi " + (theme === "dark" ? "bi-sun" : "bi-moon-stars"); }
     });
+    each("[data-theme-set]", function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
+    });
     document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
   }
   each("[data-theme-toggle]", function (btn) {
     btn.addEventListener("click", function () {
       setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
     });
+  });
+  each("[data-theme-set]", function (btn) {
+    btn.addEventListener("click", function () { setTheme(btn.getAttribute("data-theme-set")); });
   });
   setTheme(root.getAttribute("data-theme") || "light");
 
