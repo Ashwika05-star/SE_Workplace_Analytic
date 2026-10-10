@@ -8,26 +8,49 @@ and every statistical calculation are untouched. The only Python changes are:
 | `analysis/visualization.py` | Chart **theme** only: new palette, Inter font, transparent backgrounds, and a light + dark variant embedded in each figure so charts can switch with dark mode. No figure data changes. |
 | `app_core/__init__.py` | Template helpers only: the sidebar/breadcrumb data (`nav`), and the filters `initials`, `insight_kind`, `insight_effect` used to style insight cards. |
 | `utils/navigation.py` (new) | The per-role sidebar structure (groups, labels, icons) as plain data. |
+| `routes/hr.py`, `routes/admin.py` (dashboards only) | Pass recent analyses / unread feedback, and recent backups / datasets, to the activity column, using existing controller methods. |
 | `tests/test_conventions.py` | Two extra convention checks: scripts never set inline styles; templates load no remote assets. |
 
 All 410 tests pass, including the strict run (`-W error::RuntimeWarning -W error::DeprecationWarning`).
 
 ## 1. Design system
 
-### Palette (all values are CSS variables in the single `:root` block of `static/css/app.css`)
+### Palette — warm coral / peach (all values are CSS variables in the single `:root` block of `static/css/app.css`)
+
+The second iteration of the redesign takes its **layout** from a "welcome banner + stat tiles +
+activity column" dashboard and its **colours** from a warm coral/peach portfolio style.
 
 | Token | Light | Dark | Used for |
 |---|---|---|---|
-| `--color-page-bg` | `#F6F7FB` | `#0B1020` | page background |
-| `--color-surface` | `#FFFFFF` | `#131A2E` | cards, tables, modals |
-| `--color-sidebar-bg` | `#1E1B4B` | `#0A0E1C` | sidebar (deep indigo) |
-| `--color-primary` / `-hover` | `#5B5BD6` / `#4747C2` | brighter variant | buttons, links, active nav |
-| `--color-success-accent` | `#14B8A6` (teal) | brighter | significant results, positive states |
-| `--color-warning-accent` | `#F59E0B` (amber) | brighter | notes, warnings |
-| `--color-danger` | `#E11D48` (rose) | brighter | errors, attrition highlights |
-| `--color-text` / `-muted` | `#0F172A` / `#64748B` | `#E5E7EB` / `#94A3B8` | text |
-| `--color-border` | `#E5E7EB` | `#253049` | dividers |
-| `--color-input-border` | `#8B95A7` | `#64748B` | form controls (≥ 3:1 contrast against the card, WCAG 1.4.11) |
+| `--color-page-bg` | `#FBF3EE` (peach cream) | `#141110` | main rounded panel |
+| `--color-surface` | `#FFFFFF` | `#1E1A18` | cards, tables, modals |
+| `--color-sidebar-bg` | `#17120F` (warm black) | `#0B0908` | sidebar and the frame around the main panel |
+| `--color-primary` / `-hover` | `#C24E27` / `#A9421C` (coral) | `#F08A64` / `#F4A182` | buttons, links, active nav pill |
+| `--color-panel-bg` | `#FBEBE1` | `#191513` | right-hand activity column |
+| `--color-banner-from` → `-to` | `#A9421C` → `#C8532B` | `#6E2A12` → `#9A3D1B` | welcome banner gradient |
+| `--color-success` | `#2F7D5B` (green) | `#6FCF9F` | significant results, positive states |
+| `--color-warning` | `#B45309` (amber) | `#FBBF24` | notes, warnings |
+| `--color-danger` | `#C8233F` (rose) | `#F47C8E` | errors, attrition highlights |
+| `--color-text` / `-muted` | `#1F1A17` / `#75655D` | `#F3ECE8` / `#B3A49C` | text |
+| `--color-border` | `#F0E0D6` | `#3A302B` | dividers |
+| `--color-input-border` | `#9A877E` | `#85756D` | form controls (≥ 3:1 contrast against the card, WCAG 1.4.11) |
+
+Contrast checked: white on the coral button 4.76:1, white on the banner gradient ≥ 4.76:1, muted
+text 4.6–5.2:1 on the page and cards (WCAG AA).
+
+### Layout (iteration 2)
+- **Shell:** dark sidebar that also frames the page; the content sits in a large rounded panel.
+  The active menu item is a filled coral pill.
+- **Sidebar footer:** user card (initials avatar, name, role with a green status dot) and a
+  **Light / Dark** switch; the top-bar theme button only appears on phones or when the sidebar is collapsed.
+- **Dashboards (HR, admin, employee):** coloured welcome banner with action buttons, a row of compact
+  stat tiles (icon square + value + label), and a right-hand **Activity** column with date-badge
+  cards. Everything in it is real data: HR sees recent saved analyses and unread feedback; admin sees
+  the latest backups and datasets; employees see their reviews, survey answers and reports.
+- **HR dashboard:** "Attrition by department" is shown as coloured progress bars (with the exact
+  table under "View data table"); departments hidden by the privacy rule show "insufficient responses" and no bar.
+- Two small route additions feed the activity column (`routes/hr.py` dashboard, `routes/admin.py`
+  dashboard). They only call existing controller list methods; no business logic changed.
 
 Text colour variants (`--color-success`, `--color-warning`) are darker than the accents so text on
 light backgrounds meets WCAG AA (4.5:1).
@@ -43,7 +66,12 @@ re-points `--color-*` to `var(--dark-*)`, so no colour literal exists outside `:
 wrong theme.
 
 ### Charts
-`THEME` in `analysis/visualization.py` holds a light and a dark palette. Both are written into
+`THEME` in `analysis/visualization.py` holds a light and a dark palette: coral, blue, ochre, green,
+plum (light `#D9603A #3A72B0 #C08A1E #2F8A66 #9B4FA6`; dark `#D26C47 #5E95D6 #B38328 #45A880 #B970C4`),
+a warm single-hue sequential scale and a blue ↔ grey ↔ coral diverging scale. Both categorical
+palettes pass all six checks of the colour-vision validator (lightness band, chroma, CVD separation,
+normal-vision separation, contrast ≥ 3:1). Results saved before the redesign are redrawn in the current
+theme (`refresh_theme`, display only — the stored data is not changed). Both variants are written into
 `figure.layout.meta.theme`; `static/js/charts.js` applies the variant for the current mode and
 redraws all charts on the `themechange` event. Categorical colours were checked for contrast
 against both card colours. Each chart keeps its title with data source and n, and now has a
