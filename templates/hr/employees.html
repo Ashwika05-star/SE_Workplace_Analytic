@@ -11,8 +11,8 @@
                    is_empty=not employees, empty_message="No employees yet.", empty_icon="bi-people") %}
   {% for e in employees %}
     <tr>
-      <td class="fw-semibold">{{ e.full_name }}</td>
-      <td><code>{{ e.employee_code }}</code></td>
+      <td class="fw-semibold text-nowrap">{{ e.full_name }}</td>
+      <td class="text-nowrap"><code>{{ e.employee_code }}</code></td>
       <td>{{ e.department_name }}</td>
       <td>{{ e.job_role }}</td>
       <td class="table-numeric">{{ e.job_level }}</td>

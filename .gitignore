@@ -17,3 +17,4 @@ sample_data/*.csv
 # Tooling / OS
 .claude/
 .DS_Store
+ui_screenshots/

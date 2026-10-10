@@ -117,19 +117,25 @@
   each("[data-countup]", function (el) {
     var text = el.textContent.trim();
     var match = text.match(/^(-?\d+(?:\.(\d+))?)(.*)$/);
-    if (!match || reduceMotion) { return; }
+    // Skip the animation when motion is reduced or the page is not visible (frames would pause).
+    if (!match || reduceMotion || document.hidden) { return; }
     var target = parseFloat(match[1]);
     var decimals = match[2] ? match[2].length : 0;
     var suffix = match[3];
     var start = null;
+    var done = false;
+    function finish() { done = true; el.textContent = text; }
     function frame(ts) {
+      if (done) { return; }
       if (start === null) { start = ts; }
       var progress = Math.min((ts - start) / 800, 1);
       var eased = 1 - Math.pow(1 - progress, 3);
       el.textContent = (target * eased).toFixed(decimals) + suffix;
-      if (progress < 1) { window.requestAnimationFrame(frame); } else { el.textContent = text; }
+      if (progress < 1) { window.requestAnimationFrame(frame); } else { finish(); }
     }
     window.requestAnimationFrame(frame);
+    // The real value is always shown, even if animation frames are paused (background tab).
+    window.setTimeout(finish, 1000);
   });
 
   /* ----------------------------------------- tables: sort and search */
@@ -184,6 +190,7 @@
       wrap.appendChild(icon);
       wrap.appendChild(input);
       tools.appendChild(wrap);
+      tools.hidden = false;
     }
   });
 
