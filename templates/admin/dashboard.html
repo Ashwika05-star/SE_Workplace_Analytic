@@ -1,15 +1,48 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, kpi_card %}
+{% from "partials/components.html" import welcome_banner, stat_tile, card, activity_panel, activity_section, activity_item, activity_empty, icon %}
 {% block title %}Admin dashboard{% endblock %}
 {% block content %}
-{{ page_header("Administrator dashboard", "Accounts, departments, settings and the safety of the data.") }}
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">{{ kpi_card("Users (active / total)", summary.users_active ~ " / " ~ summary.users_total, "People who can log in right now, out of all accounts.", url_for('admin.users'), "Manage users", icon_name="bi-person-gear") }}</div>
-  <div class="col-sm-6 col-xl-3">{{ kpi_card("Departments", summary.departments, "Live organisation departments.", url_for('admin.departments'), "Manage departments", icon_name="bi-diagram-3") }}</div>
-  <div class="col-sm-6 col-xl-3">{{ kpi_card("Datasets in repository", summary.datasets, "Imported historical datasets, including archived ones.", url_for('admin.repository'), "Open repository", icon_name="bi-hdd-stack") }}</div>
-  <div class="col-sm-6 col-xl-3">{{ kpi_card("Last backup", summary.last_backup.created_at|dt if summary.last_backup else "No backups yet", "Take a backup before larger changes.", url_for('admin.backups'), "Backup & restore", text_value=True, icon_name="bi-cloud-arrow-down", tone="warning" if not summary.last_backup else "success") }}</div>
-</div>
-<div class="row g-4">
-  <div class="col-lg-6">{% include "partials/_account_card.html" %}</div>
+<div class="dashboard-grid">
+  <div class="dashboard-main">
+    {% call welcome_banner("Welcome back, " ~ (current_user.full_name or current_user.username).split(" ")[0] ~ "!",
+                           "Accounts, departments, settings and the safety of the data.", current_user.full_name|initials) %}
+      <a class="btn btn-banner" href="{{ url_for('admin.backups') }}">{{ icon("bi-cloud-arrow-down") }} Create a backup</a>
+      <a class="btn btn-banner" href="{{ url_for('admin.user_create') }}">{{ icon("bi-person-plus") }} Create a user</a>
+    {% endcall %}
+
+    <div class="stat-tiles">
+      {{ stat_tile("Users (active / total)", summary.users_active ~ " / " ~ summary.users_total, "bi-person-gear", hint="People who can log in right now, out of all accounts.") }}
+      {{ stat_tile("Departments", summary.departments, "bi-diagram-3", hint="Live organisation departments.") }}
+      {{ stat_tile("Datasets in repository", summary.datasets, "bi-hdd-stack", hint="Imported historical datasets, including archived ones.") }}
+      {{ stat_tile("Last backup", summary.last_backup.created_at|dt('%d %b %Y') if summary.last_backup else "None yet", "bi-cloud-check", "success" if summary.last_backup else "warning", "Take a backup before larger changes.", countup=False) }}
+    </div>
+
+    <div class="row g-4">
+      <div class="col-xl-6">{% include "partials/_account_card.html" %}</div>
+      <div class="col-xl-6">
+        {% call card("Administration", "h-100", body=False, icon_name="bi-grid") %}
+          <div class="list-group list-group-flush question-list">
+            <a class="list-group-item list-group-item-action" href="{{ url_for('admin.users') }}"><span>Manage users<span class="d-block small-text text-muted">Create, edit roles, activate or deactivate, reset passwords</span></span>{{ icon("bi-chevron-right") }}</a>
+            <a class="list-group-item list-group-item-action" href="{{ url_for('admin.departments') }}"><span>Manage departments<span class="d-block small-text text-muted">A department with employees cannot be deleted</span></span>{{ icon("bi-chevron-right") }}</a>
+            <a class="list-group-item list-group-item-action" href="{{ url_for('admin.settings') }}"><span>System settings<span class="d-block small-text text-muted">Significance level, correction method, minimum sizes, survey</span></span>{{ icon("bi-chevron-right") }}</a>
+            <a class="list-group-item list-group-item-action" href="{{ url_for('admin.repository') }}"><span>Data repository<span class="d-block small-text text-muted">Datasets, table row counts and the integrity check</span></span>{{ icon("bi-chevron-right") }}</a>
+          </div>
+        {% endcall %}
+      </div>
+    </div>
+  </div>
+
+  {% call activity_panel("Activity") %}
+    {% call activity_section("Latest backups", url_for('admin.backups')) %}
+      {% for b in recent_backups %}
+        {{ activity_item(b.created_at, b.note or "Backup", "by " ~ b.creator_username ~ " · " ~ (b.created_at|dt('%H:%M'))) }}
+      {% else %}{{ activity_empty("No backups yet.") }}{% endfor %}
+    {% endcall %}
+    {% call activity_section("Datasets", url_for('admin.repository')) %}
+      {% for d in recent_datasets %}
+        {{ activity_item(d.uploaded_at, d.name, ({"uploaded": "rejected", "cleaned": "stored"}.get(d.status, d.status)|capitalize) ~ (" · active" if d.is_active else "") ~ (" · " ~ d.clean_row_count ~ " rows" if d.clean_row_count is not none and d.status == "cleaned" else "")) }}
+      {% else %}{{ activity_empty("No datasets have been imported.") }}{% endfor %}
+    {% endcall %}
+  {% endcall %}
 </div>
 {% endblock %}

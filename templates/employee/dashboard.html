@@ -1,22 +1,33 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import card, definition_list, empty_state, kpi_card, data_table, alert, chart_container, post_button, status_pill, stat_badge, icon %}
+{% from "partials/components.html" import welcome_banner, stat_tile, card, definition_list, empty_state, data_table, alert, chart_container, post_button, status_pill, stat_badge, activity_panel, activity_section, activity_item, activity_empty, icon %}
 {% block title %}My dashboard{% endblock %}
 {% block content %}
 {% set e = d.employee %}
-<div class="welcome-header d-flex flex-wrap justify-content-between align-items-center gap-3">
-  <div>
-    <h1 class="page-title">Welcome back, {{ (current_user.full_name or current_user.username).split(" ")[0] }}</h1>
-    <p class="page-header-subtitle mb-0">Your well-being answers, your performance reviews and your personal report — all in one place.</p>
-  </div>
-  {% if e %}{{ post_button(url_for('employee.report'), "Download my personal report (PDF)", confirm_form, "primary", icon_name="bi-file-earmark-arrow-down") }}{% endif %}
-</div>
+<div class="dashboard-grid">
+  <div class="dashboard-main">
+    {% call welcome_banner("Welcome back, " ~ (current_user.full_name or current_user.username).split(" ")[0] ~ "!",
+                           "Your well-being answers, your performance reviews and your personal report — all in one place.",
+                           current_user.full_name|initials) %}
+      {% if d.survey.status == "open" %}<a class="btn btn-banner" href="{{ url_for('employee.survey') }}">{{ icon("bi-clipboard-heart") }} Answer the survey</a>{% endif %}
+      {% if e %}
+      <form method="post" action="{{ url_for('employee.report') }}" class="d-inline">
+        {{ confirm_form.hidden_tag() }}
+        <button type="submit" class="btn btn-banner">{{ icon("bi-file-earmark-arrow-down") }} Download my personal report (PDF)</button>
+      </form>
+      {% endif %}
+    {% endcall %}
 
-<div class="row g-4 mb-4">
-  <div class="col-lg-7">
-    {% call card("Well-being survey " ~ (d.survey.period or ""), "h-100 survey-status-card", icon_name="bi-clipboard-heart") %}
+    <div class="stat-tiles">
+      {{ stat_tile("Latest Well-Being Index", d.latest.wellbeing_index|num if d.latest else "—", "bi-heart-pulse", "success", "Average of your five answers (1–4).") }}
+      {{ stat_tile("Surveys answered", d.history|length, "bi-clipboard-check") }}
+      {{ stat_tile("Latest rating", (d.performance_summary.latest_rating ~ " / 4") if d.performance_summary else "—", "bi-star", hint="Performance rating, scale 1–4.") }}
+      {{ stat_tile("Reviews", d.reviews|length, "bi-journal-check") }}
+    </div>
+
+    {% call card("Well-being survey " ~ (d.survey.period or ""), icon_name="bi-clipboard-heart") %}
       {% if d.survey.status == "open" %}
         <div class="d-flex flex-wrap align-items-center gap-3">
-          <span class="empty-state-icon mb-0">{{ icon("bi-pencil-square") }}</span>
+          <span class="stat-tile-icon">{{ icon("bi-pencil-square") }}</span>
           <div class="flex-grow-1">
             <p class="fw-semibold mb-1">The well-being survey for {{ d.survey.period }} is open.</p>
             <p class="small-text text-muted mb-0">Six quick questions, about two minutes. Answers are only reported as group results.</p>
@@ -25,23 +36,11 @@
         </div>
       {% else %}{{ alert(d.survey.message, "success" if d.survey.status == "submitted" else "warning") }}{% endif %}
     {% endcall %}
-  </div>
-  <div class="col-lg-5">
-    {% call card("My profile", "h-100", icon_name="bi-person-vcard") %}
-      {% if e %}
-        {{ definition_list([("Employee code", e.employee_code), ("Department", e.department_name),
-          ("Job role", e.job_role), ("Job level", e.job_level), ("Date joined", e.date_joined), ("Status", status_pill(e.employment_status == "active", "Active", "Left"))]) }}
-      {% else %}{{ empty_state("No employee record is linked to this account. Please contact HR.", icon_name="bi-person-x") }}{% endif %}
-    {% endcall %}
-  </div>
-</div>
 
-{% if d.latest %}
-<div class="row g-4 mb-4">
-  <div class="col-lg-4">{{ kpi_card("Your Well-Being Index (" ~ d.latest.period ~ ")", d.latest.wellbeing_index|num,
-     ("Average of your five answers (1–4). Organisation mean " ~ (d.org.wbi_mean|num) ~ ", n = " ~ d.org.n) if d.org.available else d.org.message, icon_name="bi-heart-pulse", tone="success") }}</div>
-  <div class="col-lg-8">
-    {% call card("Your latest answers (" ~ d.latest.period ~ ")", "h-100", icon_name="bi-bar-chart-steps") %}
+    {% if d.latest %}
+    {% call card("Your latest answers (" ~ d.latest.period ~ ")", icon_name="bi-bar-chart-steps") %}
+      <p class="small-text text-muted">Your Well-Being Index is <strong>{{ d.latest.wellbeing_index|num }}</strong>.
+        {% if d.org.available %}Organisation mean {{ d.org.wbi_mean|num }}, n = {{ d.org.n }}.{% else %}{{ d.org.message }}{% endif %}</p>
       {% for i in d.latest["items"] %}
         <div class="score-row">
           <span>{{ i.label }}</span>
@@ -51,44 +50,42 @@
       {% endfor %}
       <div class="score-row"><span>OverTime</span><span></span><span class="score-value">{{ "Yes" if d.latest.overtime else "No" }}</span></div>
     {% endcall %}
-  </div>
-</div>
-<div class="row g-4 mb-4">
-  <div class="col-lg-7">{{ chart_container("employee-history", "Your Well-Being Index over time", d.history_chart, "Your survey responses", d.history|length) }}</div>
-  <div class="col-lg-5">
-    {% call data_table(["Period", ("WBI", "numeric"), "OverTime"], title="Survey history", compact=True) %}
-      {% for h in d.history|reverse %}<tr><td>{{ h.survey_period }}</td><td class="table-numeric">{{ h.wellbeing_index|num }}</td><td>{{ "Yes" if h.overtime else "No" }}</td></tr>{% endfor %}
+    <div class="row g-4">
+      <div class="col-lg-7">{{ chart_container("employee-history", "Your Well-Being Index over time", d.history_chart, "Your survey responses", d.history|length) }}</div>
+      <div class="col-lg-5">
+        {% call data_table(["Period", ("WBI", "numeric"), "OverTime"], title="Survey history", compact=True) %}
+          {% for h in d.history|reverse %}<tr><td>{{ h.survey_period }}</td><td class="table-numeric">{{ h.wellbeing_index|num }}</td><td>{{ "Yes" if h.overtime else "No" }}</td></tr>{% endfor %}
+        {% endcall %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% call card("My profile", icon_name="bi-person-vcard") %}
+      {% if e %}
+        {{ definition_list([("Employee code", e.employee_code), ("Department", e.department_name),
+          ("Job role", e.job_role), ("Job level", e.job_level), ("Date joined", e.date_joined), ("Status", status_pill(e.employment_status == "active", "Active", "Left"))]) }}
+      {% else %}{{ empty_state("No employee record is linked to this account. Please contact HR.", icon_name="bi-person-x") }}{% endif %}
     {% endcall %}
   </div>
-</div>
-{% endif %}
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <h2 class="section-title mb-0">Performance reviews</h2>
-  {% if d.reviews %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('employee.performance') }}">My performance</a>{% endif %}
+  {% call activity_panel("My activity") %}
+    {% call activity_section("Performance reviews", url_for('employee.performance') if d.reviews else None) %}
+      {% for r in d.reviews[:3] %}
+        {{ activity_item(r.created_at, r.review_period ~ " · rating " ~ r.rating ~ " / 4", r.comments or ("by " ~ (r.reviewer_name or "HR"))) }}
+      {% else %}{{ activity_empty("No reviews yet.") }}{% endfor %}
+    {% endcall %}
+    {% call activity_section("Survey answers") %}
+      {% for h in (d.history|reverse|list)[:3] %}
+        {{ activity_item(h.submitted_at, h.survey_period, "Well-Being Index " ~ (h.wellbeing_index|num)) }}
+      {% else %}{{ activity_empty("You have not answered a survey yet.") }}{% endfor %}
+    {% endcall %}
+    {% call activity_section("My reports") %}
+      {% for r in reports[:3] %}
+        {{ activity_item(r.created_at, "Personal report (PDF)", "Download", url_for('employee.report_download', report_id=r.id)) }}
+      {% else %}{{ activity_empty("No reports yet.") }}{% endfor %}
+    {% endcall %}
+  {% endcall %}
 </div>
-{% if d.reviews %}
-<div class="row g-3 mb-4">
-  {% for r in d.reviews[:3] %}
-  <div class="col-md-4">
-    <div class="card h-100 review-card"><div class="card-body">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <span class="fw-semibold">{{ r.review_period }}</span>{{ stat_badge("Rating " ~ r.rating ~ " / 4", "primary", "bi-star-fill") }}
-      </div>
-      <p class="small-text mb-0">{{ r.comments or "No comments." }}</p>
-    </div></div>
-  </div>
-  {% endfor %}
-</div>
-{% else %}
-  <div class="card mb-4">{{ empty_state("No reviews yet.", icon_name="bi-star") }}</div>
-{% endif %}
-
-{% if reports %}
-{% call data_table(["Generated", ("", "end")], title="Your previous reports", compact=True) %}
-  {% for r in reports %}<tr><td>{{ r.created_at|dt }}</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('employee.report_download', report_id=r.id) }}">{{ icon("bi-download") }} Download</a></td></tr>{% endfor %}
-{% endcall %}
-{% endif %}
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>

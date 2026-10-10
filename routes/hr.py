@@ -30,7 +30,11 @@ def dashboard():
     source = request.args.get("source", "historical")
     department = request.args.get("department") or None
     data = DashboardController().apply_filter(source, department)
-    return render_template("hr/dashboard.html", dash=data)
+    # Display-only extras for the activity column: the latest saved results and unread feedback.
+    new_feedback = EmployeeController().list_feedback("new")
+    return render_template("hr/dashboard.html", dash=data,
+                           recent_results=AnalysisController().list_results(limit=3),
+                           new_feedback=new_feedback[:3], new_feedback_count=len(new_feedback))
 
 
 # --------------------------------------------------------------- datasets

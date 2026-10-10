@@ -1,55 +1,108 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import page_header, kpi_card, chart_container, empty_state, data_table, stat_badge, source_badge, segmented_links, icon %}
+{% from "partials/components.html" import welcome_banner, stat_tile, chart_container, empty_state, data_table, stat_badge, source_badge, segmented_links, activity_panel, activity_section, activity_item, activity_person, activity_empty, bar_list, details_panel, card, icon %}
+{% set type_names = {"wellbeing": "Well-being analysis", "performance": "Performance analysis", "attrition": "Attrition analysis", "correlation": "Correlation analysis", "department": "Department comparison", "question": "Research question"} %}
 {% block title %}HR dashboard{% endblock %}
 {% block source_badge %}{{ source_badge(dash.source) }}{% endblock %}
 {% block content %}
-{% call page_header("HR dashboard", dash.source_label ~ (" · " ~ dash.dataset_name if dash.dataset_name else "") ~ (" · period " ~ dash.survey_period if dash.survey_period else "") ~ " · n = " ~ dash.n) %}
-  {{ segmented_links([(url_for('hr.dashboard', source='historical'), "Historical dataset", dash.source == 'historical'),
-                      (url_for('hr.dashboard', source='survey'), "Live survey", dash.source == 'survey')], "Data source") }}
-{% endcall %}
+<div class="dashboard-grid">
+  <div class="dashboard-main">
+    {% call welcome_banner("Welcome back, " ~ (current_user.full_name or current_user.username).split(" ")[0] ~ "!",
+                           dash.source_label ~ (" · " ~ dash.dataset_name if dash.dataset_name else "") ~ (" · period " ~ dash.survey_period if dash.survey_period else "") ~ " · n = " ~ dash.n,
+                           current_user.full_name|initials) %}
+      <a class="btn btn-banner" href="{{ url_for('hr.analysis_index') }}">{{ icon("bi-bar-chart-line") }} Run an analysis</a>
+      <a class="btn btn-banner" href="{{ url_for('hr.questions') }}">{{ icon("bi-lightbulb") }} Ask a research question</a>
+    {% endcall %}
 
-{% if dash.departments %}
-<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-4">
-  <input type="hidden" name="source" value="{{ dash.source }}">
-  <div class="filter-chip{{ ' is-active' if dash.filters.department }}">
-    <label class="filter-chip-label" for="department">Department</label>
-    <select class="form-select form-select-sm" id="department" name="department">
-      <option value="">All departments</option>
-      {% for d in dash.departments %}<option value="{{ d }}" {{ 'selected' if dash.filters.department == d }}>{{ d }}</option>{% endfor %}
-    </select>
-  </div>
-  <button class="btn btn-sm btn-outline-primary" type="submit">{{ icon("bi-funnel") }} Apply filter</button>
-  {% if dash.filters.department %}<a class="btn btn-sm btn-link" href="{{ url_for('hr.dashboard', source=dash.source) }}">Clear</a>{% endif %}
-</form>
-{% endif %}
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+      <div>
+        {{ segmented_links([(url_for('hr.dashboard', source='historical'), "Historical dataset", dash.source == 'historical'),
+                            (url_for('hr.dashboard', source='survey'), "Live survey", dash.source == 'survey')], "Data source") }}
+      </div>
+      {% if dash.departments %}
+      <form method="get" class="d-flex flex-wrap align-items-end gap-2">
+        <input type="hidden" name="source" value="{{ dash.source }}">
+        <div class="filter-chip{{ ' is-active' if dash.filters.department }}">
+          <label class="filter-chip-label" for="department">Department</label>
+          <select class="form-select form-select-sm" id="department" name="department">
+            <option value="">All departments</option>
+            {% for d in dash.departments %}<option value="{{ d }}" {{ 'selected' if dash.filters.department == d }}>{{ d }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" type="submit">{{ icon("bi-funnel") }} Apply filter</button>
+        {% if dash.filters.department %}<a class="btn btn-sm btn-link" href="{{ url_for('hr.dashboard', source=dash.source) }}">Clear</a>{% endif %}
+      </form>
+      {% endif %}
+    </div>
 
-{% if dash.empty %}
-  <div class="card">{{ empty_state(dash.empty_message, url_for('hr.dataset_upload') if dash.source == 'historical' and not dash.dataset_name else None, "Import a dataset", icon_name="bi-database-add" if dash.source == 'historical' else "bi-clipboard") }}</div>
-{% else %}
-  {% set k = dash.kpis %}
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-xl-3">{{ kpi_card("Total employees", k.total_employees, "Records in the selected data.", icon_name="bi-people") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Attrition count", k.attrition_count, "employees who left", icon_name="bi-box-arrow-right", tone="danger") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Attrition rate", (k.attrition_rate|num(1) ~ "%") if k.attrition_rate is not none else "—", "Share of employees who left.", icon_name="bi-percent", tone="danger") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean performance rating", k.mean_performance_rating|num, "scale 1–4", icon_name="bi-graph-up-arrow", tone="success") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean job satisfaction", k.mean_job_satisfaction|num, "scale 1–4 (1 = Low, 4 = Very High)", icon_name="bi-emoji-smile") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean environment satisfaction", k.mean_environment_satisfaction|num, "scale 1–4 (1 = Low, 4 = Very High)", icon_name="bi-building") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean work-life balance", k.mean_work_life_balance|num, "scale 1–4 (1 = Bad, 4 = Best)", icon_name="bi-sunrise") }}</div>
-    <div class="col-6 col-xl-3">{{ kpi_card("Mean job involvement", k.mean_job_involvement|num, "scale 1–4 (1 = Low, 4 = Very High)", icon_name="bi-lightning-charge") }}</div>
+    {% if dash.empty %}
+      <div class="card">{{ empty_state(dash.empty_message, url_for('hr.dataset_upload') if dash.source == 'historical' and not dash.dataset_name else None, "Import a dataset", icon_name="bi-database-add" if dash.source == 'historical' else "bi-clipboard") }}</div>
+    {% else %}
+      {% set k = dash.kpis %}
+      <div class="stat-tiles">
+        {{ stat_tile("Total employees", k.total_employees, "bi-people", hint="Records in the selected data.") }}
+        {{ stat_tile("Attrition count", k.attrition_count, "bi-box-arrow-right", "danger", "employees who left") }}
+        {{ stat_tile("Attrition rate", (k.attrition_rate|num(1) ~ "%") if k.attrition_rate is not none else "—", "bi-percent", "danger", "Share of employees who left.") }}
+        {{ stat_tile("Mean performance rating", k.mean_performance_rating|num, "bi-graph-up-arrow", "success", "scale 1–4") }}
+      </div>
+      <div class="stat-tiles">
+        {{ stat_tile("Mean job satisfaction", k.mean_job_satisfaction|num, "bi-emoji-smile", hint="scale 1–4 (1 = Low, 4 = Very High)") }}
+        {{ stat_tile("Mean environment satisfaction", k.mean_environment_satisfaction|num, "bi-building", hint="scale 1–4 (1 = Low, 4 = Very High)") }}
+        {{ stat_tile("Mean work-life balance", k.mean_work_life_balance|num, "bi-sunrise", hint="scale 1–4 (1 = Bad, 4 = Best)") }}
+        {{ stat_tile("Mean job involvement", k.mean_job_involvement|num, "bi-lightning-charge", hint="scale 1–4 (1 = Low, 4 = Very High)") }}
+      </div>
+      <p class="small-text text-muted mb-0">{{ icon("bi-info-circle") }} Satisfaction, work-life balance and involvement are on a 1–4 scale; performance rating is 1–4.</p>
+
+      {% if dash.attrition_by_department %}
+        {% set visible = dash.attrition_by_department|rejectattr("hidden")|list %}
+        {% set rows = [] %}
+        {% for d in dash.attrition_by_department %}
+          {% set _ = rows.append({"label": d.department, "value": d.rate, "hidden": d.hidden,
+                                  "value_text": "insufficient responses" if d.hidden else (d.rate|num(1) ~ "% · " ~ d.left ~ " of " ~ d.n)}) %}
+        {% endfor %}
+        {% call card("Attrition by department", icon_name="bi-diagram-3") %}
+          <div class="d-flex justify-content-between align-items-baseline mb-3">
+            <span class="small-text text-muted">Share who left, per department · Source: {{ dash.source_label }} · n = {{ dash.n }}</span>
+          </div>
+          {{ bar_list(rows, (visible|map(attribute="rate")|max) if visible else 1) }}
+          <details class="data-details mt-3">
+            <summary>View data table</summary>
+            {% call data_table(["Department", ("n", "numeric"), ("Left", "numeric"), ("Attrition rate", "numeric")], compact=True) %}
+              {% for d in dash.attrition_by_department %}
+                <tr><td>{{ d.department }}</td><td class="table-numeric">{{ d.n }}</td>
+                  {% if d.hidden %}<td colspan="2">{{ stat_badge("insufficient responses", "neutral") }}</td>
+                  {% else %}<td class="table-numeric">{{ d.left }}</td><td class="table-numeric">{{ d.rate|num(1) }}%</td>{% endif %}</tr>
+              {% endfor %}
+            {% endcall %}
+          </details>
+        {% endcall %}
+      {% endif %}
+
+      <div class="row g-4">
+        {% for chart in dash.charts %}
+          <div class="col-lg-6">{{ chart_container(chart.id, chart.title, chart.figure, dash.source_label, dash.n) }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
   </div>
-  <div class="row g-4 mb-4">
-    {% for chart in dash.charts %}
-      <div class="col-xl-4 col-lg-6">{{ chart_container(chart.id, chart.title, chart.figure, dash.source_label, dash.n) }}</div>
-    {% endfor %}
-  </div>
-  {% call data_table(["Department", ("n", "numeric"), ("Left", "numeric"), ("Attrition rate", "numeric")], title="Attrition by department", compact=True, is_empty=not dash.attrition_by_department) %}
-    {% for d in dash.attrition_by_department %}
-      <tr><td>{{ d.department }}</td><td class="table-numeric">{{ d.n }}</td>
-        {% if d.hidden %}<td colspan="2">{{ stat_badge("insufficient responses", "neutral") }}</td>
-        {% else %}<td class="table-numeric">{{ d.left }}</td><td class="table-numeric">{{ d.rate|num(1) }}%</td>{% endif %}</tr>
-    {% endfor %}
+
+  {% call activity_panel("Activity") %}
+    {% call activity_section("Recent analyses", url_for('hr.analysis_results')) %}
+      {% for r in recent_results %}
+        {{ activity_item(r.created_at, type_names.get(r.analysis_type, r.analysis_type|capitalize), ("Live survey" if r.data_source == "survey" else "Historical") ~ " · n = " ~ r.sample_size, url_for('hr.analysis_result', result_id=r.id)) }}
+      {% else %}{{ activity_empty("No analyses have been run yet.") }}{% endfor %}
+    {% endcall %}
+    {% call activity_section("New feedback" ~ (" (" ~ new_feedback_count ~ ")" if new_feedback_count else ""), url_for('hr.feedback', status='new')) %}
+      {% for f in new_feedback %}
+        {{ activity_person(f.employee_name, f.employee_name, f.category ~ " · " ~ (f.submitted_at|dt('%d %b'))) }}
+      {% else %}{{ activity_empty("No unread feedback.") }}{% endfor %}
+    {% endcall %}
+    {% call activity_section("Quick links") %}
+      <li><a class="activity-item" href="{{ url_for('hr.hotspots') }}"><span class="stat-tile-icon">{{ icon("bi-grid-3x3-gap") }}</span><span class="activity-text"><span class="activity-title">Well-being hotspots</span><span class="activity-sub">Low ratings by department</span></span></a></li>
+      <li><a class="activity-item" href="{{ url_for('hr.benchmark') }}"><span class="stat-tile-icon">{{ icon("bi-arrow-left-right") }}</span><span class="activity-text"><span class="activity-title">Benchmark comparison</span><span class="activity-sub">Live survey vs IBM data</span></span></a></li>
+      <li><a class="activity-item" href="{{ url_for('hr.datasets') }}"><span class="stat-tile-icon">{{ icon("bi-database") }}</span><span class="activity-text"><span class="activity-title">Datasets</span><span class="activity-sub">{{ dash.dataset_name or "No active dataset" }}</span></span></a></li>
+    {% endcall %}
   {% endcall %}
-{% endif %}
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>

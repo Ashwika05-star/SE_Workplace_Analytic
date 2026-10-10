@@ -4,6 +4,7 @@ from flask_login import current_user
 from werkzeug.utils import secure_filename
 
 from controllers.admin_controller import AdminController
+from controllers.dataset_controller import DatasetController
 from forms.admin_forms import (
     BackupForm,
     ConfirmForm,
@@ -33,7 +34,11 @@ def _or_404(obj):
 @admin_bp.route("/dashboard")
 @role_required(ROLE_ADMIN)
 def dashboard():
-    return render_template("admin/dashboard.html", summary=AdminController().dashboard_summary())
+    controller = AdminController()
+    # Display-only extras for the activity column: the latest backups and datasets.
+    return render_template("admin/dashboard.html", summary=controller.dashboard_summary(),
+                           recent_backups=controller.list_backups()[:3],
+                           recent_datasets=DatasetController().list_datasets()[:3])
 
 
 # ------------------------------------------------------------------ users
