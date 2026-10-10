@@ -91,6 +91,12 @@ def _register_template_filters(app: Flask) -> None:
             return f"{value:.{digits}f}"
         return str(value)
 
+    @app.template_filter("themed")
+    def themed_figure(figure):
+        """Attach the current chart theme to a (possibly older) saved figure; data is untouched."""
+        from analysis.visualization import refresh_theme
+        return refresh_theme(figure)
+
     @app.template_filter("initials")
     def initials(name) -> str:
         parts = [p for p in str(name or "").split() if p]

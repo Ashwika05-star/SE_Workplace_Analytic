@@ -7,8 +7,7 @@ these values). The light values are the defaults and are also used for the PDF c
 
 Categorical colours are used in a fixed order and never cycled. Both variants were checked with a
 colour-vision-deficiency validator (lightness band, chroma, adjacent CVD separation, normal-vision
-separation, contrast); one light colour is below 3:1 against white, so every chart also has a
-"View data table" with the same numbers.
+separation, contrast ≥ 3:1) and pass every check; every chart also has a "View data table".
 """
 from __future__ import annotations
 
@@ -18,28 +17,28 @@ import plotly.graph_objects as go
 import plotly.io as pio
 
 _LIGHT = {
-    "text_color": "#0F172A",
-    "muted_text_color": "#64748B",
+    "text_color": "#1F1A17",
+    "muted_text_color": "#75655D",
     "surface": "#FFFFFF",
-    "grid_color": "#EEF0F4",
-    "axis_color": "#E5E7EB",
-    # Indigo (brand primary), teal, orange, magenta, ochre — validated on a white card.
-    "categorical": ["#5B5BD6", "#0D9488", "#EB6834", "#D946A8", "#CA8A04"],
-    # Sequential (magnitude): one hue, light to dark.
-    "sequential": ["#EEF0FF", "#D4D6FB", "#B0B2F4", "#8C8DEA", "#6A6ADD", "#4F4FC4", "#3B3BA0"],
-    # Diverging (polarity, e.g. correlations −1..+1): rose ↔ neutral grey ↔ indigo.
-    "diverging": [[0.0, "#BE123C"], [0.25, "#F4A3B5"], [0.5, "#F1F2F6"], [0.75, "#A9A9F0"], [1.0, "#3B3BA0"]],
+    "grid_color": "#F3E7E0",
+    "axis_color": "#EBDDD4",
+    # Coral (brand), blue, ochre, green, plum — validated on a white card (all six checks pass).
+    "categorical": ["#D9603A", "#3A72B0", "#C08A1E", "#2F8A66", "#9B4FA6"],
+    # Sequential (magnitude): one warm hue, light to dark.
+    "sequential": ["#FDECE3", "#F9CDB8", "#F2A98A", "#E5835F", "#D2623C", "#B0482A", "#86341D"],
+    # Diverging (polarity, e.g. correlations −1..+1): blue ↔ neutral warm grey ↔ coral.
+    "diverging": [[0.0, "#2C5F94"], [0.25, "#A9C3E0"], [0.5, "#F4EFEC"], [0.75, "#F2B297"], [1.0, "#B0482A"]],
 }
 _DARK = {
-    "text_color": "#E5E7EB",
-    "muted_text_color": "#94A3B8",
-    "surface": "#131A2E",
-    "grid_color": "#222B45",
-    "axis_color": "#2D3754",
-    # Same hues, stepped for the dark card surface — validated against #131A2E.
-    "categorical": ["#7373EC", "#11A796", "#D9672C", "#DD55AE", "#B88508"],
-    "sequential": ["#1B2140", "#28306A", "#373F93", "#4B53B8", "#6A70D6", "#8E92EA", "#B7BAF7"],
-    "diverging": [[0.0, "#F43F5E"], [0.25, "#8A3149"], [0.5, "#2A3350"], [0.75, "#4F51A8"], [1.0, "#8E92EA"]],
+    "text_color": "#F3ECE8",
+    "muted_text_color": "#B3A49C",
+    "surface": "#1E1A18",
+    "grid_color": "#2E2622",
+    "axis_color": "#3A302B",
+    # Same hues, stepped for the dark card surface — validated against #1E1A18.
+    "categorical": ["#D26C47", "#5E95D6", "#B38328", "#45A880", "#B970C4"],
+    "sequential": ["#2A1F1A", "#4A2C20", "#6E3826", "#97472C", "#C25C37", "#E5835F", "#F6B89C"],
+    "diverging": [[0.0, "#7FB0E6"], [0.25, "#36557A"], [0.5, "#2E2723"], [0.75, "#8A4127"], [1.0, "#F08A64"]],
 }
 
 THEME = {
@@ -130,3 +129,23 @@ def _variant(palette: dict, data: dict) -> dict:
         scale = [[i / (len(steps) - 1), c] for i, c in enumerate(steps)]
     return {"text": palette["text_color"], "muted": palette["muted_text_color"], "grid": palette["grid_color"],
             "axis": palette["axis_color"], "categorical": palette["categorical"], "colorscale": scale}
+
+
+def refresh_theme(figure: dict) -> dict:
+    """Return a copy of a saved figure carrying the CURRENT light/dark theme.
+
+    Why: saved analysis results store their figure JSON, including the colours that were current
+    when they were run. Re-attaching the theme at display time keeps old results consistent with
+    the current design. Only presentation metadata changes — the plotted data is untouched.
+    """
+    if not isinstance(figure, dict):
+        return figure
+    scale = "diverging"
+    for trace in figure.get("data") or []:
+        # Magnitude heatmaps (e.g. % low ratings) start at 0; signed ones (correlations) at −1.
+        if trace.get("type") == "heatmap" and (trace.get("zmin") or 0) >= 0:
+            scale = "sequential"
+    data = {"scale": scale}
+    layout = dict(figure.get("layout") or {})
+    layout["meta"] = {**(layout.get("meta") or {}), "theme": {"light": _variant(_LIGHT, data), "dark": _variant(_DARK, data)}}
+    return {**figure, "layout": layout}
