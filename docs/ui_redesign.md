@@ -56,6 +56,12 @@ Contrast checked: white on the coral button 4.5:1, dark text on the light banner
   the latest backups and datasets; employees see their reviews, survey answers and reports.
 - **HR dashboard:** "Attrition by department" is shown as coloured progress bars (with the exact
   table under "View data table"); departments hidden by the privacy rule show "insufficient responses" and no bar.
+- **Less text on screen (iteration 3):** dashboards show 4 headline tiles and one "overview" card
+  (an SVG ring for stayed/left plus well-being bars out of 4); the three detailed Plotly charts are in a
+  collapsible "Detailed charts" section. Analysis results show a one-line summary
+  ("N significant · M not significant"), the top 4 findings and a "Show N more findings" toggle; the notes
+  on how to read results collapse into one line (opened automatically when inferential tests were skipped).
+  Employee profile and admin account details moved into the activity column. Nothing was removed.
 - Two small route additions feed the activity column (`routes/hr.py` dashboard, `routes/admin.py`
   dashboard). They only call existing controller list methods; no business logic changed.
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import welcome_banner, stat_tile, card, activity_panel, activity_section, activity_item, activity_empty, icon %}
+{% from "partials/components.html" import welcome_banner, stat_tile, card, definition_list, activity_panel, activity_section, activity_item, activity_empty, icon %}
 {% block title %}Admin dashboard{% endblock %}
 {% block content %}
 <div class="dashboard-grid">
@@ -17,19 +17,14 @@
       {{ stat_tile("Last backup", summary.last_backup.created_at|dt('%d %b %Y') if summary.last_backup else "None yet", "bi-cloud-check", "success" if summary.last_backup else "warning", "Take a backup before larger changes.", countup=False) }}
     </div>
 
-    <div class="row g-4">
-      <div class="col-xl-6">{% include "partials/_account_card.html" %}</div>
-      <div class="col-xl-6">
-        {% call card("Administration", "h-100", body=False, icon_name="bi-grid") %}
-          <div class="list-group list-group-flush question-list">
-            <a class="list-group-item list-group-item-action" href="{{ url_for('admin.users') }}"><span>Manage users<span class="d-block small-text text-muted">Create, edit roles, activate or deactivate, reset passwords</span></span>{{ icon("bi-chevron-right") }}</a>
-            <a class="list-group-item list-group-item-action" href="{{ url_for('admin.departments') }}"><span>Manage departments<span class="d-block small-text text-muted">A department with employees cannot be deleted</span></span>{{ icon("bi-chevron-right") }}</a>
-            <a class="list-group-item list-group-item-action" href="{{ url_for('admin.settings') }}"><span>System settings<span class="d-block small-text text-muted">Significance level, correction method, minimum sizes, survey</span></span>{{ icon("bi-chevron-right") }}</a>
-            <a class="list-group-item list-group-item-action" href="{{ url_for('admin.repository') }}"><span>Data repository<span class="d-block small-text text-muted">Datasets, table row counts and the integrity check</span></span>{{ icon("bi-chevron-right") }}</a>
-          </div>
-        {% endcall %}
+    {% call card("Administration", "", body=False, icon_name="bi-grid") %}
+      <div class="list-group list-group-flush question-list">
+        <a class="list-group-item list-group-item-action" href="{{ url_for('admin.users') }}"><span>Manage users<span class="d-block small-text text-muted">Create, edit roles, activate or deactivate, reset passwords</span></span>{{ icon("bi-chevron-right") }}</a>
+        <a class="list-group-item list-group-item-action" href="{{ url_for('admin.departments') }}"><span>Manage departments<span class="d-block small-text text-muted">A department with employees cannot be deleted</span></span>{{ icon("bi-chevron-right") }}</a>
+        <a class="list-group-item list-group-item-action" href="{{ url_for('admin.settings') }}"><span>System settings<span class="d-block small-text text-muted">Significance level, correction method, minimum sizes, survey</span></span>{{ icon("bi-chevron-right") }}</a>
+        <a class="list-group-item list-group-item-action" href="{{ url_for('admin.repository') }}"><span>Data repository<span class="d-block small-text text-muted">Datasets, table row counts and the integrity check</span></span>{{ icon("bi-chevron-right") }}</a>
       </div>
-    </div>
+    {% endcall %}
   </div>
 
   {% call activity_panel("Activity") %}
@@ -37,6 +32,11 @@
       {% for b in recent_backups %}
         {{ activity_item(b.created_at, b.note or "Backup", "by " ~ b.creator_username ~ " · " ~ (b.created_at|dt('%H:%M'))) }}
       {% else %}{{ activity_empty("No backups yet.") }}{% endfor %}
+    {% endcall %}
+    {% call activity_section("Your account") %}
+      <li class="activity-item activity-profile">
+        {{ definition_list([("Username", current_user.username), ("Email", current_user.email), ("Last login", current_user.last_login|dt)]) }}
+      </li>
     {% endcall %}
     {% call activity_section("Datasets", url_for('admin.repository')) %}
       {% for d in recent_datasets %}

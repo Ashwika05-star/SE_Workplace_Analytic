@@ -286,26 +286,31 @@
 </div>
 {% endmacro %}
 
-{% macro insights_panel(insights, title="Insights") %}
+{% macro insights_panel(insights, title="Insights", limit=4) %}
 {% set body = insights[:-1] %}
+{% set ordered = [] %}
+{% for kind in ("significant", "not-significant", "note") %}
+  {% for sentence in body if sentence|insight_kind == kind %}{% set _ = ordered.append((sentence, kind)) %}{% endfor %}
+{% endfor %}
+{% set n_sig = ordered|selectattr(1, "equalto", "significant")|list|length %}
+{% set n_not = ordered|selectattr(1, "equalto", "not-significant")|list|length %}
 <section class="insights" aria-label="{{ title }}">
-  <h2 class="section-title">{{ title }}</h2>
-  <div class="row g-3">
-    {% for kind in ("significant", "not-significant") %}
-      {% for sentence in body if sentence|insight_kind == kind %}
-        <div class="col-xl-6">{{ insight_card(sentence, kind) }}</div>
-      {% endfor %}
-    {% endfor %}
+  <div class="card-title-row">
+    <h2>{{ title }}</h2>
+    <span>{% if n_sig or n_not %}{{ n_sig }} significant · {{ n_not }} not significant{% endif %}</span>
   </div>
-  {% set notes = [] %}{% for sentence in body if sentence|insight_kind == "note" %}{% set _ = notes.append(sentence) %}{% endfor %}
-  {% if notes|length > 4 %}
-    <div class="row g-3 mt-0">{% for sentence in notes[:2] %}<div class="col-xl-6">{{ insight_card(sentence, "note") }}</div>{% endfor %}</div>
+  <div class="row g-3">
+    {% for sentence, kind in ordered[:limit] %}<div class="col-xl-6">{{ insight_card(sentence, kind) }}</div>{% endfor %}
+  </div>
+  {% if ordered|length > limit %}
     <details class="details-panel mt-3">
-      <summary>{{ icon("bi-list-ul") }} {{ notes|length - 2 }} more descriptive findings</summary>
-      <div class="details-panel-body"><ul class="insight-list">{% for sentence in notes[2:] %}<li>{{ sentence }}</li>{% endfor %}</ul></div>
+      <summary>{{ icon("bi-list-ul") }} Show {{ ordered|length - limit }} more findings</summary>
+      <div class="details-panel-body">
+        <div class="row g-3">
+          {% for sentence, kind in ordered[limit:] %}<div class="col-xl-6">{{ insight_card(sentence, kind) }}</div>{% endfor %}
+        </div>
+      </div>
     </details>
-  {% elif notes %}
-    <div class="row g-3 mt-0">{% for sentence in notes %}<div class="col-xl-6">{{ insight_card(sentence, "note") }}</div>{% endfor %}</div>
   {% endif %}
   {% if insights %}<p class="insight-note">{{ icon("bi-info-circle") }} {{ insights[-1] }}</p>{% endif %}
 </section>
@@ -399,6 +404,38 @@
     </li>
   {% endfor %}
 </ul>
+{% endmacro %}
+
+{#
+  Donut chart in plain SVG (like a "team overview" ring). segments: list of dicts with label and
+  value (counts); the ring shows each share, the centre shows centre_value / centre_label. Geometry is
+  set with SVG attributes (r = 15.9155 gives a circumference of 100, so dash lengths are percentages);
+  colours come from CSS classes. The legend repeats every number, so nothing is colour-only.
+#}
+{% macro donut(segments, centre_value, centre_label, title) %}
+{% set total = segments|sum(attribute="value") %}
+<div class="donut-wrap">
+  <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{ title }}: {% for s in segments %}{{ s.label }} {{ s.value }}{{ '; ' if not loop.last }}{% endfor %}">
+    <circle class="donut-track" cx="21" cy="21" r="15.9155" fill="none" stroke-width="5"></circle>
+    {% set ns = namespace(offset=25) %}
+    {% for s in segments %}
+      {% set pct = (100 * s.value / total) if total else 0 %}
+      {% if pct > 0 %}
+      <circle class="donut-seg donut-seg--{{ loop.index }}" cx="21" cy="21" r="15.9155" fill="none" stroke-width="5"
+              stroke-dasharray="{{ '%.3f'|format(pct) }} {{ '%.3f'|format(100 - pct) }}" stroke-dashoffset="{{ '%.3f'|format(ns.offset) }}"></circle>
+      {% endif %}
+      {% set ns.offset = ns.offset - pct %}
+    {% endfor %}
+    <text class="donut-value" x="21" y="21">{{ centre_value }}</text>
+    <text class="donut-label" x="21" y="26.5">{{ centre_label }}</text>
+  </svg>
+  <ul class="donut-legend">
+    {% for s in segments %}
+      <li><span class="legend-dot donut-dot--{{ loop.index }}" aria-hidden="true"></span><span>{{ s.label }}</span>
+        <strong>{{ s.value }}</strong><span class="text-muted small-text">{{ ((100 * s.value / total)|round(1)) if total else 0 }}%</span></li>
+    {% endfor %}
+  </ul>
+</div>
 {% endmacro %}
 
 {# One-click POST button (CSRF-protected). `confirm` opens the confirmation dialog first. #}

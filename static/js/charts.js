@@ -50,9 +50,12 @@
       draw(entry);
     });
     // Charts inside hidden tabs have no size until shown: resize them when their tab opens.
-    document.addEventListener("shown.bs.tab", function () {
+    function resizeVisible() {
       charts.forEach(function (c) { if (c.element.offsetParent !== null) { Plotly.Plots.resize(c.element); } });
-    });
+    }
+    document.addEventListener("shown.bs.tab", resizeVisible);
+    // Same for charts inside a collapsible <details> section ("toggle" does not bubble, so capture it).
+    document.addEventListener("toggle", function (event) { if (event.target.open) { resizeVisible(); } }, true);
   });
   document.addEventListener("themechange", function () { charts.forEach(draw); });
 })();

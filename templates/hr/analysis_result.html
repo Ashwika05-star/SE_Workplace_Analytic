@@ -17,7 +17,12 @@
   <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('hr.analysis_results') }}">All results</a>
 {% endcall %}
 
-{% for note in result.notes %}{{ alert(note, "warning") }}{% endfor %}
+{% if result.notes %}
+<details class="notes-panel mb-4"{% if not result.inferential %} open{% endif %}>
+  <summary>{{ icon("bi-exclamation-triangle") }} {{ result.notes|length }} note{{ "s" if result.notes|length > 1 }} on how to read these results</summary>
+  <ul>{% for note in result.notes %}<li>{{ note }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
 
 <ul class="nav nav-tabs result-tabs mb-4" role="tablist">
   <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-summary" data-bs-toggle="tab" data-bs-target="#pane-summary" type="button" role="tab" aria-controls="pane-summary" aria-selected="true">{{ icon("bi-card-text") }} Summary</button></li>
