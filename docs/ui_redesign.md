@@ -22,20 +22,22 @@ activity column" dashboard and its **colours** from a warm coral/peach portfolio
 
 | Token | Light | Dark | Used for |
 |---|---|---|---|
-| `--color-shell-from` → `-to` (+ coral glow) | `#FFF6F1` → `#FCDCCB` | `#110D0C` → `#1E1512` | soft peach page frame behind the sidebar and panel |
-| `--color-page-bg` | `#FFFAF7` | `#1A1513` | main rounded panel |
-| `--color-surface` | `#FFFFFF` | `#1E1A18` | cards, tables, modals |
+| `--color-shell-from` → `-to` (+ coral glow) | `#FFF6F1` → `#FCDCCB` | `#0C0C0F` → `#16161B` | soft peach page frame behind the sidebar and panel |
+| `--color-page-bg` | `#FFFAF7` | `#141417` | main rounded panel |
+| `--color-surface` | `#FFFFFF` | `#1C1C21` | cards, tables, modals |
 | `--color-primary` / `-hover` | `#C9502B` / `#B8481F` | `#F08A64` / `#F4A182` | buttons, links, active nav pill (white text 4.5:1) |
 | `--color-accent` | `#EE7752` (vivid salmon) | `#F08A64` | icons, logo, glows, bars — never behind small text |
-| `--color-banner-from` → `-to` | `#FFEEE5` → `#FCD4C0` | `#2E1B14` → `#48271A` | welcome banner (dark text, name in coral) |
-| `--color-panel-bg` | `#FFF1EA` | `#191513` | right-hand activity column |
-| `--color-sidebar-text` | `#3A2A22` | `#E8DDD7` | sidebar links (sidebar is transparent on the peach frame) |
+| `--color-banner-from` → `-to` | `#FFEEE5` → `#FCD4C0` | `#1E1E24` → `#26262D` | welcome banner (dark text, name in coral) |
+| `--color-panel-bg` | `#FFF1EA` | `#18181C` | right-hand activity column |
+| `--color-sidebar-text` | `#3A2A22` | `#E4E4EA` | sidebar links (sidebar is transparent on the peach frame) |
 | `--color-success` | `#2F7D5B` (green) | `#6FCF9F` | significant results, positive states |
 | `--color-warning` | `#B45309` (amber) | `#FBBF24` | notes, warnings |
 | `--color-danger` | `#C8233F` (rose) | `#F47C8E` | errors, attrition highlights |
-| `--color-text` / `-muted` | `#1F1A17` / `#75655D` | `#F3ECE8` / `#B3A49C` | text |
-| `--color-border` | `#F6E3D9` | `#3A302B` | dividers |
-| `--color-input-border` | `#9A877E` | `#85756D` | form controls (≥ 3:1 contrast against the card, WCAG 1.4.11) |
+| `--color-text` / `-muted` | `#1F1A17` / `#75655D` | `#F2F2F5` / `#A6A6B0` | text |
+| `--color-border` | `#F6E3D9` | `#30303A` | dividers |
+| `--color-input-border` | `#9A877E` | `#6E6E7A` | form controls (≥ 3:1 contrast against the card, WCAG 1.4.11) |
+
+Dark mode uses neutral charcoal greys (no warm/brown tint) so coral stays the only warm colour.
 
 Buttons are pill-shaped. The vivid salmon of the reference (`#EE7752`) is used wherever no small text
 sits on it; filled buttons use the slightly deeper `#C9502B` so white text keeps AA contrast (4.5:1).

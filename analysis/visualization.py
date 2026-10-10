@@ -30,15 +30,15 @@ _LIGHT = {
     "diverging": [[0.0, "#2C5F94"], [0.25, "#A9C3E0"], [0.5, "#F4EFEC"], [0.75, "#F2B297"], [1.0, "#B0482A"]],
 }
 _DARK = {
-    "text_color": "#F3ECE8",
-    "muted_text_color": "#B3A49C",
-    "surface": "#1E1A18",
-    "grid_color": "#2E2622",
-    "axis_color": "#3A302B",
-    # Same hues, stepped for the dark card surface — validated against #1E1A18.
+    "text_color": "#F2F2F5",
+    "muted_text_color": "#A6A6B0",
+    "surface": "#1C1C21",
+    "grid_color": "#2A2A31",
+    "axis_color": "#30303A",
+    # Same hues, stepped for the dark card surface — validated against #1C1C21.
     "categorical": ["#D26C47", "#5E95D6", "#B38328", "#45A880", "#B970C4"],
-    "sequential": ["#2A1F1A", "#4A2C20", "#6E3826", "#97472C", "#C25C37", "#E5835F", "#F6B89C"],
-    "diverging": [[0.0, "#7FB0E6"], [0.25, "#36557A"], [0.5, "#2E2723"], [0.75, "#8A4127"], [1.0, "#F08A64"]],
+    "sequential": ["#26221F", "#4A2C20", "#6E3826", "#97472C", "#C25C37", "#E5835F", "#F6B89C"],
+    "diverging": [[0.0, "#7FB0E6"], [0.25, "#36557A"], [0.5, "#2C2C33"], [0.75, "#8A4127"], [1.0, "#F08A64"]],
 }
 
 THEME = {
