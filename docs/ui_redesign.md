@@ -22,25 +22,30 @@ activity column" dashboard and its **colours** from a warm coral/peach portfolio
 
 | Token | Light | Dark | Used for |
 |---|---|---|---|
-| `--color-page-bg` | `#FBF3EE` (peach cream) | `#141110` | main rounded panel |
+| `--color-shell-from` → `-to` (+ coral glow) | `#FFF6F1` → `#FCDCCB` | `#110D0C` → `#1E1512` | soft peach page frame behind the sidebar and panel |
+| `--color-page-bg` | `#FFFAF7` | `#1A1513` | main rounded panel |
 | `--color-surface` | `#FFFFFF` | `#1E1A18` | cards, tables, modals |
-| `--color-sidebar-bg` | `#17120F` (warm black) | `#0B0908` | sidebar and the frame around the main panel |
-| `--color-primary` / `-hover` | `#C24E27` / `#A9421C` (coral) | `#F08A64` / `#F4A182` | buttons, links, active nav pill |
-| `--color-panel-bg` | `#FBEBE1` | `#191513` | right-hand activity column |
-| `--color-banner-from` → `-to` | `#A9421C` → `#C8532B` | `#6E2A12` → `#9A3D1B` | welcome banner gradient |
+| `--color-primary` / `-hover` | `#C9502B` / `#B8481F` | `#F08A64` / `#F4A182` | buttons, links, active nav pill (white text 4.5:1) |
+| `--color-accent` | `#EE7752` (vivid salmon) | `#F08A64` | icons, logo, glows, bars — never behind small text |
+| `--color-banner-from` → `-to` | `#FFEEE5` → `#FCD4C0` | `#2E1B14` → `#48271A` | welcome banner (dark text, name in coral) |
+| `--color-panel-bg` | `#FFF1EA` | `#191513` | right-hand activity column |
+| `--color-sidebar-text` | `#3A2A22` | `#E8DDD7` | sidebar links (sidebar is transparent on the peach frame) |
 | `--color-success` | `#2F7D5B` (green) | `#6FCF9F` | significant results, positive states |
 | `--color-warning` | `#B45309` (amber) | `#FBBF24` | notes, warnings |
 | `--color-danger` | `#C8233F` (rose) | `#F47C8E` | errors, attrition highlights |
 | `--color-text` / `-muted` | `#1F1A17` / `#75655D` | `#F3ECE8` / `#B3A49C` | text |
-| `--color-border` | `#F0E0D6` | `#3A302B` | dividers |
+| `--color-border` | `#F6E3D9` | `#3A302B` | dividers |
 | `--color-input-border` | `#9A877E` | `#85756D` | form controls (≥ 3:1 contrast against the card, WCAG 1.4.11) |
 
-Contrast checked: white on the coral button 4.76:1, white on the banner gradient ≥ 4.76:1, muted
-text 4.6–5.2:1 on the page and cards (WCAG AA).
+Buttons are pill-shaped. The vivid salmon of the reference (`#EE7752`) is used wherever no small text
+sits on it; filled buttons use the slightly deeper `#C9502B` so white text keeps AA contrast (4.5:1).
+
+Contrast checked: white on the coral button 4.5:1, dark text on the light banner ≥ 6:1, muted text
+4.6–5.2:1 on the page and cards (WCAG AA).
 
 ### Layout (iteration 2)
-- **Shell:** dark sidebar that also frames the page; the content sits in a large rounded panel.
-  The active menu item is a filled coral pill.
+- **Shell:** a soft peach gradient frames the page; the sidebar sits on it and the content is in a
+  large rounded panel. The active menu item is a filled coral pill.
 - **Sidebar footer:** user card (initials avatar, name, role with a green status dot) and a
   **Light / Dark** switch; the top-bar theme button only appears on phones or when the sidebar is collapsed.
 - **Dashboards (HR, admin, employee):** coloured welcome banner with action buttons, a row of compact

@@ -5,10 +5,10 @@
 {% set e = d.employee %}
 <div class="dashboard-grid">
   <div class="dashboard-main">
-    {% call welcome_banner("Welcome back, " ~ (current_user.full_name or current_user.username).split(" ")[0] ~ "!",
+    {% call welcome_banner("Welcome back,",
                            "Your well-being answers, your performance reviews and your personal report — all in one place.",
-                           current_user.full_name|initials) %}
-      {% if d.survey.status == "open" %}<a class="btn btn-banner" href="{{ url_for('employee.survey') }}">{{ icon("bi-clipboard-heart") }} Answer the survey</a>{% endif %}
+                           current_user.full_name|initials, (current_user.full_name or current_user.username).split(" ")[0] ~ ".") %}
+      {% if d.survey.status == "open" %}<a class="btn btn-primary" href="{{ url_for('employee.survey') }}">{{ icon("bi-clipboard-heart") }} Answer the survey</a>{% endif %}
       {% if e %}
       <form method="post" action="{{ url_for('employee.report') }}" class="d-inline">
         {{ confirm_form.hidden_tag() }}

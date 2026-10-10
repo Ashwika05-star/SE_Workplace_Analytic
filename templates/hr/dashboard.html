@@ -6,10 +6,10 @@
 {% block content %}
 <div class="dashboard-grid">
   <div class="dashboard-main">
-    {% call welcome_banner("Welcome back, " ~ (current_user.full_name or current_user.username).split(" ")[0] ~ "!",
+    {% call welcome_banner("Welcome back,",
                            dash.source_label ~ (" · " ~ dash.dataset_name if dash.dataset_name else "") ~ (" · period " ~ dash.survey_period if dash.survey_period else "") ~ " · n = " ~ dash.n,
-                           current_user.full_name|initials) %}
-      <a class="btn btn-banner" href="{{ url_for('hr.analysis_index') }}">{{ icon("bi-bar-chart-line") }} Run an analysis</a>
+                           current_user.full_name|initials, (current_user.full_name or current_user.username).split(" ")[0] ~ ".") %}
+      <a class="btn btn-primary" href="{{ url_for('hr.analysis_index') }}">{{ icon("bi-bar-chart-line") }} Run an analysis</a>
       <a class="btn btn-banner" href="{{ url_for('hr.questions') }}">{{ icon("bi-lightbulb") }} Ask a research question</a>
     {% endcall %}
 

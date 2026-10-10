@@ -317,10 +317,10 @@
 #}
 
 {# Coloured welcome banner; action buttons via {% call welcome_banner(...) %}...{% endcall %}. #}
-{% macro welcome_banner(title, text=None, initials=None) %}
+{% macro welcome_banner(title, text=None, initials=None, highlight=None) %}
 <section class="welcome-banner" aria-label="Welcome">
   <div>
-    <h1 class="welcome-banner-title">{{ title }}</h1>
+    <h1 class="welcome-banner-title">{{ title }}{% if highlight %} <span class="welcome-banner-name">{{ highlight }}</span>{% endif %}</h1>
     {% if text %}<p class="welcome-banner-text">{{ text }}</p>{% endif %}
     {% if caller is defined %}<div class="welcome-banner-actions">{{ caller() }}</div>{% endif %}
   </div>

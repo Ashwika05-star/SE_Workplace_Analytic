@@ -4,9 +4,9 @@
 {% block content %}
 <div class="dashboard-grid">
   <div class="dashboard-main">
-    {% call welcome_banner("Welcome back, " ~ (current_user.full_name or current_user.username).split(" ")[0] ~ "!",
-                           "Accounts, departments, settings and the safety of the data.", current_user.full_name|initials) %}
-      <a class="btn btn-banner" href="{{ url_for('admin.backups') }}">{{ icon("bi-cloud-arrow-down") }} Create a backup</a>
+    {% call welcome_banner("Welcome back,",
+                           "Accounts, departments, settings and the safety of the data.", current_user.full_name|initials, (current_user.full_name or current_user.username).split(" ")[0] ~ ".") %}
+      <a class="btn btn-primary" href="{{ url_for('admin.backups') }}">{{ icon("bi-cloud-arrow-down") }} Create a backup</a>
       <a class="btn btn-banner" href="{{ url_for('admin.user_create') }}">{{ icon("bi-person-plus") }} Create a user</a>
     {% endcall %}
 
