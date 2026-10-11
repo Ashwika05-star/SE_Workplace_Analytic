@@ -40,8 +40,7 @@ python scripts/run_analysis.py --markdown research_outputs/results.md
 
 ## Putting it online
 
-To open the app from any device, it can be hosted on PythonAnywhere's free plan with a permanent
-`https://<username>.pythonanywhere.com` link. Step-by-step guide: [docs/deployment.md](docs/deployment.md).
+The app is live at **https://ashwika.pythonanywhere.com** (PythonAnywhere free plan), so it opens on any device. Step-by-step guide: [docs/deployment.md](docs/deployment.md).
 Hosting uses `wsgi.py` (debug off), and secrets come from environment variables.
 
 ## Demo accounts (change before any real use)

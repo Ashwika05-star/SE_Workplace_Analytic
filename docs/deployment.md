@@ -10,6 +10,8 @@ database, uploads and reports survive. It also already has pandas, NumPy, SciPy 
 
 Replace `yourname` below with your PythonAnywhere username.
 
+Live deployment: **https://ashwika.pythonanywhere.com** (set up on 2026-10-12, Python 3.12).
+
 ## 1. Create the account (you do this)
 1. Sign up at <https://www.pythonanywhere.com> → **Pricing & signup** → **Create a Beginner account** (free).
 2. Your username becomes the address: `https://yourname.pythonanywhere.com`.
@@ -52,10 +54,10 @@ cd ~/SE_Workplace_Analytic && python seed.py
 Optional: run `python seed.py --demo-data` to add the 15 demonstration employees for the live-survey source.
 This is demonstration data, not research data.
 
-Make a secret key and copy the output. You need it in step 5.
+Create a random secret key in a private file (only your account can read it; it is never copied anywhere):
 
 ```bash
-python -c "import secrets; print(secrets.token_hex(32))"
+python -c "import secrets; print(secrets.token_hex(32))" > ~/.wa_secret && chmod 600 ~/.wa_secret
 ```
 
 ## 5. Create the web app
@@ -63,27 +65,27 @@ python -c "import secrets; print(secrets.token_hex(32))"
 2. **Code** section:
    - Source code: `/home/yourname/SE_Workplace_Analytic`
    - Working directory: `/home/yourname/SE_Workplace_Analytic`
-   - Virtualenv: `/home/yourname/.virtualenvs/wa-venv`
-3. Click the **WSGI configuration file** link. Delete everything in it and paste this, replacing
-   `yourname` and the secret key:
+3. **Virtualenv** section: `/home/yourname/.virtualenvs/wa-venv`.
+4. Click the **WSGI configuration file** link. Delete everything in it and paste this (no edits needed):
 
 ```python
 import os
 import sys
 
-PROJECT = "/home/yourname/SE_Workplace_Analytic"
+PROJECT = os.path.expanduser("~/SE_Workplace_Analytic")
 if PROJECT not in sys.path:
     sys.path.insert(0, PROJECT)
 
-os.environ["SECRET_KEY"] = "paste-the-long-random-string-from-step-4"
-os.environ["SESSION_COOKIE_SECURE"] = "1"   # cookies only over HTTPS
+with open(os.path.expanduser("~/.wa_secret")) as f:
+    os.environ["SECRET_KEY"] = f.read().strip()
+os.environ["SESSION_COOKIE_SECURE"] = "1"  # login cookies only over HTTPS
 
 from wsgi import application  # noqa: E402
 ```
 
-4. **Static files** section: URL `/static/`, Directory `/home/yourname/SE_Workplace_Analytic/static`.
-5. **Security** section: turn **Force HTTPS** on.
-6. Press the green **Reload** button at the top, then open `https://yourname.pythonanywhere.com`.
+5. **Static files** section: URL `/static/`, Directory `/home/yourname/SE_Workplace_Analytic/static`.
+6. **Security** section: turn **Force HTTPS** on.
+7. Press the green **Reload** button at the top, then open `https://yourname.pythonanywhere.com`.
 
 ## 6. First login: secure it straight away
 1. Log in as `admin` / `Admin@123`. Go to **Users** and use **Reset password** to give `admin`, `hr` and
@@ -92,8 +94,8 @@ from wsgi import application  # noqa: E402
    (`WA_Fn-UseC_-HR-Employee-Attrition.csv`) from your computer. Validate, clean, store and set it active.
 
 ## 7. Keeping it running and up to date
-- **Every 3 months:** on the free plan, open the **Web** tab and click **Run until 3 months from today**.
-  Otherwise the site is switched off; your data is kept.
+- **Every month:** on the free plan, log in, open the **Web** tab and click **Run until 1 month from today**.
+  PythonAnywhere emails a reminder a week before; if you miss it the site is switched off, but your data is kept.
 - **After you push new code to GitHub:**
 
 ```bash
