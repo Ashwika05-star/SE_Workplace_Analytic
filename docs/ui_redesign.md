@@ -1,4 +1,4 @@
-# UI/UX redesign (branch `ui-redesign`)
+# UI/UX redesign
 
 This redesign changes **presentation only**. Controllers, models, the database, the REST API
 and every statistical calculation are untouched. The only Python changes are:
@@ -181,13 +181,8 @@ overrides and the unused survey submit-all rule.
   (no horizontal page scroll; wide tables scroll inside their card).
 
 ## 4. How to switch back to the old UI
-The redesign lives only on the `ui-redesign` branch; `main` is unchanged.
-
-```bash
-git checkout main
-```
-
-Or, to view the last pre-redesign state by tag:
+The redesign was developed on a separate branch and merged into `main` on 2026-10-12. The original design is
+the state at the `phase-11` tag. To look at it:
 
 ```bash
 git checkout phase-11

@@ -18,9 +18,9 @@ Phases 1–11), and is it ready to push to a private GitHub repository?
 | Phases 1–11 (CLAUDE.md Section 15) | All done, each committed and tagged `phase-1` … `phase-11` on `main` |
 | Post-review statistical corrections | Done (Sections 9.3 and 9.7 updated to match) |
 | Test suite | **410 passed**, also with `-W error::RuntimeWarning -W error::DeprecationWarning` |
-| UI/UX redesign | Done on branch `ui-redesign` (committed in small steps on top of `main`); **not merged yet** |
+| UI/UX redesign | Done and **merged into `main`** (2026-10-12) |
 | Documentation | README (setup, demo walkthrough, API), `docs/traceability.md`, `docs/api.md`, `docs/ui_redesign.md`, `PROGRESS.md` |
-| GitHub | **Not pushed yet** — no remote is configured. This review comes first. |
+| GitHub | Pushed to a private repository (github.com/Ashwika05-star/SE_Workplace_Analytic) |
 
 Environment: Python 3.14.8, Flask 3.x, SQLite, pandas / NumPy / SciPy, Plotly, Matplotlib, ReportLab,
 Bootstrap 5. All front-end assets (Bootstrap, Plotly, Bootstrap Icons, Inter font) are served locally,
@@ -83,7 +83,7 @@ chi-square only. No well-being factor is significantly associated with Performan
 - **Later phases:** the REST API and every Phase 11 feature.
 - **Code conventions** (`tests/test_conventions.py`): no inline styles or hard-coded colours in templates or JS, a single `:root` colour block, local assets only, controllers returning plain data, and no Flask or database imports in `analysis/`.
 
-## 6. UI/UX redesign (branch `ui-redesign`, not merged)
+## 6. UI/UX redesign (merged into `main`)
 
 Presentation only. No controller, model, database, API or statistics logic changed. Outside templates and
 static files, the only changes are:
@@ -99,7 +99,7 @@ The redesign provides:
 - **Phones and access:** responsive layout down to phone width, keyboard focus states, and reduced-motion support.
 
 Nothing was removed; long content is folded behind "Show more", "Details" or "View data table" sections.
-`main` keeps the original design, and `docs/ui_redesign.md` explains every change and how to switch back.
+The original design is preserved at the `phase-11` tag, and `docs/ui_redesign.md` explains every change and how to switch back.
 
 ## 7. Documented deviations from the spec (all recorded in PROGRESS.md)
 
@@ -126,11 +126,11 @@ Nothing was removed; long content is folded behind "Show more", "Details" or "Vi
 | No real secrets in tracked files | Yes. `SECRET_KEY` comes from an environment variable with a dev-only fallback; the test config uses a test key. |
 | Demo passwords in README and `seed.py` | Present by design (CLAUDE.md Section 16); README says to change them before real use. |
 | Repository size | About 6 MB (largest file: local `plotly.min.js`, 4.7 MB) |
-| Tests pass on both branches | `main` at phase-11: 408 passed; `ui-redesign`: 410 passed |
+| Tests pass | `phase-11` (original design): 408 passed; `main` with the redesign: 410 passed |
 | Recommended visibility | **Private** until the project has been graded |
 
 ## 10. Decisions still open for the student
 
-1. Push to GitHub: private repository (recommended), with `main`, `ui-redesign` and the `phase-*` tags.
-2. Whether to merge `ui-redesign` into `main` after review.
+1. Pushed to GitHub as a private repository with `main` and the `phase-*` tags (done).
+2. Redesign merged into `main` (done); each phase is a single commit.
 3. Hosting online is **not planned**: CLAUDE.md rule 7 says "no cloud", and it would expose the demo logins.

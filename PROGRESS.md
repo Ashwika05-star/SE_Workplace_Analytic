@@ -3,27 +3,28 @@
 Phases are defined in CLAUDE.md Section 15. Each finished phase is committed locally and
 tagged `phase-N`. At the start of a session, read this file and `git log` to find the next phase.
 
-| Phase | Name | Status | Completed | Commit | Tests |
+| Phase | Name | Status | Completed | Tag | Tests |
 |---|---|---|---|---|---|
-| 1 | Foundation | Done | 2026-10-08 | `137ab6a` | 52 passed |
-| 2 | Admin module | Done | 2026-10-08 | `7ed4a5d` | 139 passed |
-| 3 | Dataset management | Done | 2026-10-08 | `5eec86b` | 173 passed |
-| 4 | Analysis engine | Done | 2026-10-08 | `b4b9b95` | 229 passed |
-| 5 | HR analysis pages | Done | 2026-10-08 | `91eb9be` | 249 passed |
-| 6 | HR dashboard + employee management | Done | 2026-10-08 | `3afe33b` | 274 passed |
-| 7 | Employee module | Done | 2026-10-08 | `fb90ff3` | 298 passed |
-| 8 | Reports | Done | 2026-10-08 | `d9b6243` | 312 passed |
-| 9 | Hardening | Done | 2026-10-08 | `0e70571` | 334 passed |
-| 10 | REST API for external frontends | Done | 2026-10-08 | `551b7fa` | 358 passed |
-| 11 | Distinctive features | Done | 2026-10-09 | `ca78eef` | 408 passed |
+| 1 | Foundation | Done | 2026-10-08 | `phase-1` | 52 passed |
+| 2 | Admin module | Done | 2026-10-08 | `phase-2` | 139 passed |
+| 3 | Dataset management | Done | 2026-10-08 | `phase-3` | 173 passed |
+| 4 | Analysis engine | Done | 2026-10-08 | `phase-4` | 229 passed |
+| 5 | HR analysis pages | Done | 2026-10-08 | `phase-5` | 249 passed |
+| 6 | HR dashboard + employee management | Done | 2026-10-08 | `phase-6` | 274 passed |
+| 7 | Employee module | Done | 2026-10-08 | `phase-7` | 298 passed |
+| 8 | Reports | Done | 2026-10-08 | `phase-8` | 312 passed |
+| 9 | Hardening | Done | 2026-10-08 | `phase-9` | 334 passed |
+| 10 | REST API for external frontends | Done | 2026-10-08 | `phase-10` | 358 passed |
+| 11 | Distinctive features | Done | 2026-10-09 | `phase-11` | 408 passed |
 
-**All eleven phases are complete.** See MORNING_REPORT.md for the Phase 1–10 summary and the Phase 11 section below.
+**All eleven phases are complete.** Each phase is one commit marked by its `phase-N` tag (history tidied on
+2026-10-12: helper commits folded into their phase commit, commit messages without co-author lines). See MORNING_REPORT.md for the Phase 1–10 summary and the Phase 11 section below.
 
 ---
 
-## UI/UX redesign — branch `ui-redesign` (2026-10-10 → 2026-10-11, not merged)
+## UI/UX redesign (2026-10-10 → 2026-10-11, merged into `main` on 2026-10-12)
 
-Presentation-only redesign on its own branch (not merged into `main`; awaiting review). Final look: warm
+Presentation-only redesign, developed on the `ui-redesign` branch and merged into `main`. Final look: warm
 coral/peach palette (light) and neutral charcoal (dark), framed shell with a light sidebar, dashboards with a
 welcome banner, stat tiles, an overview card (SVG ring + bars) and an Activity column of real recent records;
 tabbed analysis results with "Show more" for long findings; dataset import stepper; survey wizard; toasts and
@@ -245,8 +246,8 @@ Tests: 362 passed (also with RuntimeWarning/DeprecationWarning as errors).
 - **My performance page**: latest rating, average rating, number of reviews, review list.
 - Survey questions live in `analysis/variables.py` (`SURVEY_QUESTIONS`, `OVERTIME_QUESTION`).
 - Tests: 24 new in `tests/test_employee_module.py`; 298 total.
-- The work was first committed as WIP (`ba7c68c`) when the overnight run hit the usage limit; tests,
-  smoke test and docs were completed in the next session.
+- The work was first committed as WIP when the overnight run hit the usage limit; tests, smoke test and
+  docs were completed in the next session. The WIP commit was later combined into the single Phase 7 commit.
 
 ### Deviations / decisions
 - **No employee ids in employee URLs**: every employee route reads `current_user`, so one employee
