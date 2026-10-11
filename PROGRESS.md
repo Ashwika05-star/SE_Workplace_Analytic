@@ -5,17 +5,17 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 
 | Phase | Name | Status | Completed | Commit | Tests |
 |---|---|---|---|---|---|
-| 1 | Foundation | Done | 2026-10-08 | `e10ea50` | 52 passed |
-| 2 | Admin module | Done | 2026-10-08 | `11a4f3d` | 139 passed |
-| 3 | Dataset management | Done | 2026-10-08 | `5c412be` | 173 passed |
-| 4 | Analysis engine | Done | 2026-10-08 | `3d68a9a` | 229 passed |
-| 5 | HR analysis pages | Done | 2026-10-08 | `3004df0` | 249 passed |
-| 6 | HR dashboard + employee management | Done | 2026-10-08 | `b73b0ff` | 274 passed |
-| 7 | Employee module | Done | 2026-10-08 | `ac6eb88` | 298 passed |
-| 8 | Reports | Done | 2026-10-08 | `f4772ab` | 312 passed |
-| 9 | Hardening | Done | 2026-10-08 | `6b2df09` | 334 passed |
-| 10 | REST API for external frontends | Done | 2026-10-08 | `06c0cde` | 358 passed |
-| 11 | Distinctive features | Done | 2026-10-09 | `be2c2f8` | 408 passed |
+| 1 | Foundation | Done | 2026-10-08 | `137ab6a` | 52 passed |
+| 2 | Admin module | Done | 2026-10-08 | `7ed4a5d` | 139 passed |
+| 3 | Dataset management | Done | 2026-10-08 | `5eec86b` | 173 passed |
+| 4 | Analysis engine | Done | 2026-10-08 | `b4b9b95` | 229 passed |
+| 5 | HR analysis pages | Done | 2026-10-08 | `91eb9be` | 249 passed |
+| 6 | HR dashboard + employee management | Done | 2026-10-08 | `3afe33b` | 274 passed |
+| 7 | Employee module | Done | 2026-10-08 | `fb90ff3` | 298 passed |
+| 8 | Reports | Done | 2026-10-08 | `d9b6243` | 312 passed |
+| 9 | Hardening | Done | 2026-10-08 | `0e70571` | 334 passed |
+| 10 | REST API for external frontends | Done | 2026-10-08 | `551b7fa` | 358 passed |
+| 11 | Distinctive features | Done | 2026-10-09 | `ca78eef` | 408 passed |
 
 **All eleven phases are complete.** See MORNING_REPORT.md for the Phase 1–10 summary and the Phase 11 section below.
 
@@ -245,7 +245,7 @@ Tests: 362 passed (also with RuntimeWarning/DeprecationWarning as errors).
 - **My performance page**: latest rating, average rating, number of reviews, review list.
 - Survey questions live in `analysis/variables.py` (`SURVEY_QUESTIONS`, `OVERTIME_QUESTION`).
 - Tests: 24 new in `tests/test_employee_module.py`; 298 total.
-- The work was first committed as WIP (`cf42f30`) when the overnight run hit the usage limit; tests,
+- The work was first committed as WIP (`ba7c68c`) when the overnight run hit the usage limit; tests,
   smoke test and docs were completed in the next session.
 
 ### Deviations / decisions

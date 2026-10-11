@@ -12,7 +12,7 @@ DeprecationWarning treated as errors).
 |---|---|---|---|
 | 1 | Foundation | `phase-1` | 52 |
 | 2 | Admin module | `phase-2` | 139 |
-| — | Spec update (API-ready / redesign-ready rules, Phase 10 added, Phases 1–2 refactored) | commit `5dbc0f9` | 145 |
+| — | Spec update (API-ready / redesign-ready rules, Phase 10 added, Phases 1–2 refactored) | commit `6c388a9` | 145 |
 | 3 | Dataset management | `phase-3` | 173 |
 | 4 | Analysis engine | `phase-4` | 229 |
 | 5 | HR analysis pages | `phase-5` | 249 |
@@ -173,7 +173,7 @@ Full lists are under each phase in PROGRESS.md. The main ones:
   working when the account is deactivated).
 
 **Process**
-- The run hit the usage limit during Phase 7; it was committed as `WIP Phase 7` (`cf42f30`, untagged) and finished
+- The run hit the usage limit during Phase 7; it was committed as `WIP Phase 7` (`ba7c68c`, untagged) and finished
   in the next session (tests, smoke test, docs), then tagged `phase-7`.
 
 ## 5. Needs your attention
@@ -194,7 +194,7 @@ Full lists are under each phase in PROGRESS.md. The main ones:
    employee has **not** answered the current-period survey, so you can do that live.
 4. **Fixed overnight**: the test suite was writing PDFs into the real `generated_reports/` folder; tests now use a
    temporary folder and the 130 stray test PDFs were removed (only the 3 referenced by the database remain).
-5. **Tag placement** — a small follow-up commit (`8f2afa5`, the per-test insight column in the research export)
+5. **Tag placement** — a small follow-up commit (`b36f768`, the per-test insight column in the research export)
    sits just after the `phase-4` tag.
 6. **Production settings** — set `SECRET_KEY` (and, only if you build a separate frontend, `CORS_ORIGINS`) before
    any real use, and change the demo passwords.
