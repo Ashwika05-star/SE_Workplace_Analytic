@@ -21,14 +21,16 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 
 ---
 
-## UI/UX redesign — branch `ui-redesign` (2026-10-10, not merged)
+## UI/UX redesign — branch `ui-redesign` (2026-10-10 → 2026-10-11, not merged)
 
-Presentation-only redesign on its own branch (not merged into `main`; awaiting review).
-New design system (Inter, Bootstrap Icons, indigo/teal palette, dark mode), grouped collapsible
-sidebar, toasts, confirmation modals, tabbed analysis results, dataset import stepper, survey
-wizard. No controller, model, database, API or statistics changes; only the chart theme in
-`analysis/visualization.py`. 410 tests passed (2 new convention tests). Details, the per-page
-list of what moved behind "Details", and how to switch back: `docs/ui_redesign.md`.
+Presentation-only redesign on its own branch (not merged into `main`; awaiting review). Final look: warm
+coral/peach palette (light) and neutral charcoal (dark), framed shell with a light sidebar, dashboards with a
+welcome banner, stat tiles, an overview card (SVG ring + bars) and an Activity column of real recent records;
+tabbed analysis results with "Show more" for long findings; dataset import stepper; survey wizard; toasts and
+confirmation modals. No controller, model, database, API or statistics changes; only the chart theme in
+`analysis/visualization.py`, display helpers, and two dashboard routes passing existing list data to the
+Activity column. 410 tests passed (2 new convention tests). Details, per-page changes and how to switch back:
+`docs/ui_redesign.md`. Review summary for publishing: `docs/review_summary.md`.
 
 ---
 
