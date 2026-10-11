@@ -24,6 +24,10 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     REMEMBER_COOKIE_HTTPONLY = True
+    # When hosted over HTTPS, set SESSION_COOKIE_SECURE=1 so the login cookies are only ever sent over
+    # an encrypted connection. Off by default because local development uses plain http://127.0.0.1.
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE") == "1"
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
 
     # Uploads: Flask rejects any request body above 10 MB with HTTP 413.
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024

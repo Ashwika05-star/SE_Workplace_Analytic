@@ -38,6 +38,12 @@ python scripts/run_analysis.py --markdown research_outputs/results.md
 `run_analysis.py` runs every analysis on the active dataset, prints the results and writes CSV tables
 (and an optional Markdown summary) to `research_outputs/` for the paper.
 
+## Putting it online
+
+To open the app from any device, it can be hosted on PythonAnywhere's free plan with a permanent
+`https://<username>.pythonanywhere.com` link. Step-by-step guide: [docs/deployment.md](docs/deployment.md).
+Hosting uses `wsgi.py` (debug off), and secrets come from environment variables.
+
 ## Demo accounts (change before any real use)
 
 | Role | Username | Password |

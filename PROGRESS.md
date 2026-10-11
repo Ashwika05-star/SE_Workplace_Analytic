@@ -22,6 +22,16 @@ tagged `phase-N`. At the start of a session, read this file and `git log` to fin
 
 ---
 
+## Hosting (2026-10-12)
+
+The student chose to put the app online so it can be opened from any device, a deliberate exception to
+CLAUDE.md rule 7 ("no cloud"). Added `wsgi.py` (production entry point, debug off), the
+`SESSION_COOKIE_SECURE=1` option for HTTPS, and `docs/deployment.md` (PythonAnywhere free plan: private-repo
+clone with a read-only token, virtualenv, seed, WSGI config with SECRET_KEY, static files, Force HTTPS, change
+the demo passwords first). No application logic changed.
+
+---
+
 ## UI/UX redesign (2026-10-10 → 2026-10-11, merged into `main` on 2026-10-12)
 
 Presentation-only redesign, developed on the `ui-redesign` branch and merged into `main`. Final look: warm
